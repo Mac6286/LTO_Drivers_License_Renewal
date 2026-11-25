@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="280" viewBox="0 0 500 280" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrated sample driver's license</title>
+  <desc id="desc">A blue and white fictional license with a check mark on a pale drafting grid.</desc>
+  <defs>
+    <pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M21 0H0V21" fill="none" stroke="#c7dafa" stroke-width=".8"/></pattern>
+    <pattern id="micro" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M-1 1L1-1m-1 5 5-5m-1 6 2-2" stroke="#fff" stroke-opacity=".21" stroke-width="1"/></pattern>
+    <linearGradient id="back" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#184fa5"/><stop offset="1" stop-color="#092b6b"/></linearGradient>
+    <linearGradient id="face" x1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#eef5ff"/></linearGradient>
+    <filter id="shadow" x="-35%" y="-45%" width="180%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <clipPath id="cardclip"><rect width="247" height="151" rx="13"/></clipPath>
+  </defs>
+  <circle cx="251" cy="140" r="134" fill="#dfeafb"/>
+  <circle cx="251" cy="140" r="134" fill="url(#grid)"/>
+  <g fill="none" stroke="#abc8ed" stroke-width="1">
+    <circle cx="251" cy="140" r="116" stroke-dasharray="3 6"/>
+    <circle cx="251" cy="140" r="134" stroke-opacity=".54"/>
+    <path d="M67 84h12m-6-6v12m325-45h10m-5-5v10M80 215h10m-5-5v10m327-49h12m-6-6v12" stroke-width="1.5"/>
+  </g>
+  <g transform="translate(135 66) rotate(10 124 76)">
+    <rect x="1" y="14" width="248" height="153" rx="15" fill="#678cc1" opacity=".22" filter="url(#shadow)"/>
+    <rect width="248" height="153" rx="14" fill="url(#back)" stroke="#143c80"/>
+    <rect x="8" y="8" width="232" height="137" rx="10" fill="none" stroke="#6392d4" stroke-opacity=".58"/>
+    <path d="M18 123h106m-106 5h80" stroke="#75a2dd" stroke-width="2"/>
+  </g>
+  <g transform="translate(112 56) rotate(-10 124 76)">
+    <rect x="2" y="6" width="247" height="151" rx="14" fill="#183b72" opacity=".18" filter="url(#shadow)"/>
+    <rect width="247" height="151" rx="13" fill="url(#face)" stroke="#aac0df" stroke-width="1.4"/>
+    <g clip-path="url(#cardclip)">
+      <path d="M0 0h247v31H0z" fill="#14448d"/>
+      <path d="M0 0h247v31H0z" fill="url(#micro)"/>
+      <path d="M146 31 182 0h13l-36 31zm27 0L209 0h8l-37 31zm23 0 35-31h6l-36 31z" fill="#3667a9"/>
+      <text x="15" y="20.4" font-family="Arial, sans-serif" font-weight="700" font-size="10" letter-spacing="1.6" fill="white">DRIVER’S LICENSE</text>
+      <path d="M177 150c7-33 34-55 71-59m-66 60c7-29 32-50 66-54m-60 54c8-27 29-45 60-49m-54 49c7-22 25-40 54-43m-47 43c7-19 23-34 47-37m-40 37c5-15 19-28 40-31" fill="none" stroke="#d4e3f7" stroke-width="1.4"/>
+      <rect x="15" y="42" width="61" height="66" rx="5" fill="#d9e9fb"/>
+      <path d="M16 106c2-12 11-20 22-23v-6h14v6c11 3 20 11 23 23z" fill="#4273ac"/>
+      <path d="m36 84 9 8 10-8-3-2H39z" fill="#e0ecfb"/>
+      <path d="M32 63c0-10 5-16 13-16 9 0 14 6 14 16 0 12-6 19-14 19-7 0-13-7-13-19z" fill="#7d9fc7"/>
+      <path d="M32 65c-3-14 3-20 12-20 11-1 18 7 15 21l-3-7c-4 0-8-2-11-5-3 4-7 6-11 6z" fill="#244b7d"/>
+      <rect x="88" y="47" width="87" height="5" rx="2" fill="#5b78a0"/>
+      <rect x="88" y="58" width="115" height="7" rx="2.5" fill="#284c7d"/>
+      <g fill="#aabed8"><rect x="88" y="77" width="91" height="4" rx="2"/><rect x="88" y="88" width="118" height="4" rx="2"/><rect x="88" y="99" width="65" height="4" rx="2"/></g>
+      <path d="M16 118h211" stroke="#d8e3f1"/>
+      <text x="16" y="135.5" font-family="Arial, sans-serif" font-weight="700" font-size="8.5" letter-spacing="1.6" fill="#5a7496">SAMPLE CARD</text>
+      <g fill="#97afcd"><rect x="178" y="126" width="2" height="10"/><rect x="183" y="126" width="4" height="10"/><rect x="190" y="126" width="1.5" height="10"/><rect x="195" y="126" width="3" height="10"/><rect x="201" y="126" width="1.5" height="10"/><rect x="205" y="126" width="4" height="10"/><rect x="212" y="126" width="2" height="10"/><rect x="217" y="126" width="3" height="10"/><rect x="223" y="126" width="1.5" height="10"/></g>
+    </g>
+  </g>
+  <g transform="translate(361 203)">
+    <circle cy="4" r="21" fill="#799cc7" opacity=".26" filter="url(#shadow)"/>
+    <circle r="21" fill="#fff" stroke="#ccdef6"/>
+    <circle r="14.5" fill="#245cac"/>
+    <path d="m-6 0 4 4 8-9" fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
