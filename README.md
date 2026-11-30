@@ -34,6 +34,8 @@ On **Pay your fees**, review the order summary and choose a payment path. **Pay 
 
 **Pay at LTO Office** opens Application status directly. It shows **Pending Payment** and a walk-in payment slip with the amount due. You can change to another method until payment is made at the office. Both paths let you view and save the application and its payment document as a PDF.
 
+Application status combines the completion state, references, payment record, and application details on one page, in that order.
+
 ### Why these fields
 
 The [LTO Citizen’s Charter, section 4](https://www.lto.gov.ph/wp-content/uploads/2024/05/LTO_CC_05-30-2024.pdf) describes entering required LTMS profile details before applying for renewal and selecting an appointment. The [LTO licensing form in the implementing rules, Annex A](https://www.lto.gov.ph/wp-content/uploads/2023/09/IRR-RA10930.pdf) is a reference for the identity, address, contact, and license fields. The [January 2024 LTO memorandum](https://naro.law.upd.edu.ph/issuances/3242) directs LTO offices to use LTMS records for plain renewals in place of requiring applicants to complete the paper form. This demo uses a short set of fields to let users practice checking their details, which stay in the current browser.

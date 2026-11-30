@@ -265,26 +265,7 @@ function paymentStatusBadge(document) {
 }
 
 function confirmation() {
-  const details = confirmationRows();
-  const document = paymentDocument();
-  const title = document ? paymentDocumentTitle(document) : 'Payment details';
-  return `<section class="card renewal-panel">
-    <h1>${document?.method === 'office' ? 'Application and payment slip' : 'Application and receipt'}</h1>
-    <section class="application-group" aria-labelledby="confirmation-heading">
-      <h2 id="confirmation-heading">Application confirmation</h2>
-      ${applicationSummaryRows().map(([label, value]) => info(label, esc(value))).join('')}
-    </section>
-    ${details.length ? `<section class="application-group" aria-labelledby="confirmed-details">
-      <h2 id="confirmed-details">Application details</h2>
-      ${details.map(([label, value]) => info(label, esc(value))).join('')}
-    </section>` : ''}
-    <section class="payment-receipt" aria-labelledby="receipt-title">
-      <h2 id="receipt-title">${title}</h2>
-      ${document ? paymentDocumentDetails(document) : '<p>Your payment document is not yet available.</p>'}
-    </section>
-    <div class="renewal-actions">${goBtn('Back to application status', 'tracking')}${paymentPdfButton(document)}</div>
-    <p class="error" id="payment-pdf-error" role="alert"></p>
-  </section>`;
+  return tracking();
 }
 
 const paymentDateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
@@ -304,10 +285,13 @@ function paymentDocumentRows(transaction) {
   ];
 }
 
-function paymentDocumentDetails(transaction) {
+function paymentDocumentDetails(transaction, includeReferences = true) {
   const office = transaction.method === 'office';
+  const referenceLabels = ['Application reference', 'Transaction reference', 'Slip number', 'Receipt number'];
+  const rows = paymentDocumentRows(transaction)
+    .filter(([label]) => includeReferences || !referenceLabels.includes(label));
   return `<p>${office ? 'Prototype payment slip. No payment has been recorded.' : 'Simulated receipt. No real money was charged.'}</p>
-    ${paymentDocumentRows(transaction).map(([label, value]) => info(label, esc(value))).join('')}
+    ${rows.map(([label, value]) => info(label, esc(value))).join('')}
     ${feeTable(transaction.rows, office ? 'Amount due' : 'Amount paid (simulated)')}`;
 }
 
@@ -322,16 +306,28 @@ function tracking() {
     <h1>Application status</h1>
     ${document ? `
       <section class="status-summary" aria-labelledby="payment-status-heading">
-        <h2 id="payment-status-heading">Payment status</h2>
+        <h2 id="payment-status-heading">Status</h2>
         ${paymentStatusBadge(document)}
         <p>${paymentMethodDescription(document)}</p>
+        ${info('LTO processing', evaluationLabel())}
+      </section>
+      <section class="application-group" aria-labelledby="application-references-heading">
+        <h2 id="application-references-heading">References</h2>
+        ${info('Application reference', esc(ref()))}
+        ${info('Office appointment', esc(appointmentSummary()))}
+        ${info('Transaction reference', esc(document.reference))}
+        ${info(document.method === 'office' ? 'Payment slip number' : 'Receipt number',
+          esc(document.method === 'office' ? document.slipNumber : document.receiptNumber ?? document.reference.replace('-PAY-', '-OR-')))}
       </section>
       <section class="payment-receipt" aria-labelledby="tracking-receipt-title">
-        <h2 id="tracking-receipt-title">${paymentDocumentTitle(document)}</h2>
-        ${paymentDocumentDetails(document)}
+        <h2 id="tracking-receipt-title">Payments</h2>
+        ${paymentDocumentDetails(document, false)}
       </section>
+      ${confirmationRows().length ? `<section class="application-group" aria-labelledby="application-details-heading">
+        <h2 id="application-details-heading">Details</h2>
+        ${confirmationRows().map(([label, value]) => info(label, esc(value))).join('')}
+      </section>` : ''}
       <div class="actions">
-        ${goBtn(office ? 'View application and payment slip' : 'View application and receipt', 'confirmation')}
         ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
       </div>

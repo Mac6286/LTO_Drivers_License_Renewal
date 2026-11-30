@@ -175,7 +175,7 @@ function dashboard() {
             ${index === 0 && activeRecord.checked && !paid && !activeRecord.submitted ? '<a class="link" href="#requirements">View requirements</a>' : ''}
             ${task.route === 'exam' && !needsLicenseEvidence() && !paid && !activeRecord.submitted && task !== current
               ? '<a class="link" href="#exam">' + task.action + '</a>' : ''}
-            ${task === payment && paid ? '<a class="link" href="#confirmation">View application and receipt</a>' : ''}
+            ${task === payment && paid ? '<a class="link" href="#tracking">View application status</a>' : ''}
           </div>
           ${renewalTaskBadge(task.status)}
         </li>`;

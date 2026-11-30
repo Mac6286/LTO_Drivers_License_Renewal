@@ -19,7 +19,7 @@ const viewTitles = {
   login: 'Sign in', help: 'Help center',
   eligibility: 'Requirements', requirements: 'Requirements', license: 'License documents', medical: 'Medical certificate', learning: 'Learning',
   exam: 'CDE exam', application: 'Application', 'application-review': 'Review application', appointment: 'Appointment', payment: 'Payment', 'online-payment': 'Mock online payment',
-  confirmation: 'Application and receipt', tracking: 'Application status', 'thank-you': 'Thank you',
+  confirmation: 'Application status', tracking: 'Application status', 'thank-you': 'Thank you',
 };
 function returnFromHelp() {
   go(helpReturnPage || (sessionUser ? renewalLanding() : 'login'));
