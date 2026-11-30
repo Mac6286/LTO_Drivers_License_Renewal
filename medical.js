@@ -33,7 +33,7 @@ function medical() {
           <label for="medical-file">Certificate file</label>
           <div class="medical-upload">
             <input type="file" id="medical-file" name="certificate" accept=".pdf,.png,.jpg,.jpeg,${medicalFileTypes.join(',')}" aria-describedby="medical-file-help"${editing ? '' : ' required'}>
-            <small id="medical-file-help">${editing ? 'Leave this blank to keep the current file. ' : ''}PDF, PNG, or JPG, up to 5 MB. The file is stored in this browser and is not sent to LTO.</small>
+            <small id="medical-file-help">${editing ? 'Leave this blank to keep the current file. ' : ''}PDF, PNG, or JPG, up to 5 MB.</small>
           </div>
         </div>
         <p class="error" id="medical-error" role="alert"></p>

@@ -695,6 +695,14 @@ input[type="file"]:disabled::file-selector-button {
 .item p { margin-top: .25rem; }
 .item .badge { margin-top: .3rem; }
 .item > span { color: var(--body); }
+.saved-file-list {
+  display: block;
+  margin-top: .35rem;
+  color: var(--body);
+  font-size: .9375rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
 .badge {
   display: inline-block;
   max-width: 100%;
@@ -875,7 +883,15 @@ input[type="file"]:disabled::file-selector-button {
   border: 1px solid var(--line-strong);
   border-radius: .625rem;
 }
-.status-summary { background: var(--canvas); }
+.status-summary {
+  border-color: var(--navy);
+  background: var(--navy);
+}
+.status-summary h2,
+.status-summary .item > b { color: var(--white); }
+.status-summary p,
+.status-summary .item > span { color: rgba(255, 255, 255, .9); }
+.status-summary .item { border-color: rgba(255, 255, 255, .32); }
 .status-summary h2, .payment-receipt h2 { margin: 0 0 .5rem; }
 .status-summary p { margin: 0; }
 .payment-help { margin-top: .75rem; }
@@ -1343,7 +1359,6 @@ function account() {
         <p>Signed in</p>
       </div>
     </div>
-    <a class="link" href="#dashboard" onclick="dialog.close()">View renewal tasks</a>
     <p class="error" id="account-error" role="alert"></p>
   </div>`, btn('Sign out', 'signOut(this)'));
 }
@@ -2026,7 +2041,7 @@ function medical() {
           <label for="medical-file">Certificate file</label>
           <div class="medical-upload">
             <input type="file" id="medical-file" name="certificate" accept=".pdf,.png,.jpg,.jpeg,${medicalFileTypes.join(',')}" aria-describedby="medical-file-help"${editing ? '' : ' required'}>
-            <small id="medical-file-help">${editing ? 'Leave this blank to keep the current file. ' : ''}PDF, PNG, or JPG, up to 5 MB. The file is stored in this browser and is not sent to LTO.</small>
+            <small id="medical-file-help">${editing ? 'Leave this blank to keep the current file. ' : ''}PDF, PNG, or JPG, up to 5 MB.</small>
           </div>
         </div>
         <p class="error" id="medical-error" role="alert"></p>
@@ -2220,7 +2235,7 @@ function driverLicense() {
     ${evidence ? `<div role="status">${note(evidence.kind === 'lost'
       ? 'Affidavit of Loss saved and duplicate application recorded.'
       : 'Front and back of the license saved.')}
-      <p>Saved files: ${evidence.names.map(esc).join(', ')}</p></div>` : ''}
+      <small class="saved-file-list">Saved files: ${evidence.names.map(esc).join(', ')}</small></div>` : ''}
     <form id="license-form" onsubmit="saveLicenseEvidence(event)">
       <fieldset class="appointment-choices">
         <legend>Do you have your current license card?</legend>
@@ -2325,7 +2340,7 @@ const applicationFieldHints = {
   mobile: 'Use 11 digits starting with 09 or +63 followed by 10 digits.',
   email: 'Enter a valid email address.',
   licenseNumber: 'Enter the license number printed on your card.',
-  expires: 'Enter the expiry date printed on your license. Expired licenses can still be renewed.',
+  expires: 'Enter the expiry date printed on your license.',
 };
 
 function applicationValues() {
@@ -4280,7 +4295,7 @@ function beforeStart() {
     ['Review the requirements and upload your license',
       "Have the front and back of your current driver's license ready. If the card is lost, prepare an Affidavit of Loss and apply for a duplicate."],
     ['Pass the CDE exam',
-      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam (new tab)</a>'],
+      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam</a>'],
     ['Get a medical certificate from an accredited clinic',
       'Visit an LTO-accredited clinic. Enter the clinic name and issue date, then attach your certificate.'],
     ['Review applicable fees and payment options',

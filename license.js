@@ -24,7 +24,7 @@ function driverLicense() {
     ${evidence ? `<div role="status">${note(evidence.kind === 'lost'
       ? 'Affidavit of Loss saved and duplicate application recorded.'
       : 'Front and back of the license saved.')}
-      <p>Saved files: ${evidence.names.map(esc).join(', ')}</p></div>` : ''}
+      <small class="saved-file-list">Saved files: ${evidence.names.map(esc).join(', ')}</small></div>` : ''}
     <form id="license-form" onsubmit="saveLicenseEvidence(event)">
       <fieldset class="appointment-choices">
         <legend>Do you have your current license card?</legend>

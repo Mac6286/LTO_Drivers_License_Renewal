@@ -686,6 +686,14 @@ input[type="file"]:disabled::file-selector-button {
 .item p { margin-top: .25rem; }
 .item .badge { margin-top: .3rem; }
 .item > span { color: var(--body); }
+.saved-file-list {
+  display: block;
+  margin-top: .35rem;
+  color: var(--body);
+  font-size: .9375rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
 .badge {
   display: inline-block;
   max-width: 100%;
@@ -866,7 +874,15 @@ input[type="file"]:disabled::file-selector-button {
   border: 1px solid var(--line-strong);
   border-radius: .625rem;
 }
-.status-summary { background: var(--canvas); }
+.status-summary {
+  border-color: var(--navy);
+  background: var(--navy);
+}
+.status-summary h2,
+.status-summary .item > b { color: var(--white); }
+.status-summary p,
+.status-summary .item > span { color: rgba(255, 255, 255, .9); }
+.status-summary .item { border-color: rgba(255, 255, 255, .32); }
 .status-summary h2, .payment-receipt h2 { margin: 0 0 .5rem; }
 .status-summary p { margin: 0; }
 .payment-help { margin-top: .75rem; }

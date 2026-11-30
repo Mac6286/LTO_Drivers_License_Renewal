@@ -13,7 +13,7 @@ function beforeStart() {
     ['Review the requirements and upload your license',
       "Have the front and back of your current driver's license ready. If the card is lost, prepare an Affidavit of Loss and apply for a duplicate."],
     ['Pass the CDE exam',
-      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam (new tab)</a>'],
+      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam</a>'],
     ['Get a medical certificate from an accredited clinic',
       'Visit an LTO-accredited clinic. Enter the clinic name and issue date, then attach your certificate.'],
     ['Review applicable fees and payment options',

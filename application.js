@@ -16,7 +16,7 @@ const applicationFieldHints = {
   mobile: 'Use 11 digits starting with 09 or +63 followed by 10 digits.',
   email: 'Enter a valid email address.',
   licenseNumber: 'Enter the license number printed on your card.',
-  expires: 'Enter the expiry date printed on your license. Expired licenses can still be renewed.',
+  expires: 'Enter the expiry date printed on your license.',
 };
 
 function applicationValues() {

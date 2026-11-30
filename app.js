@@ -10,7 +10,6 @@ function account() {
         <p>Signed in</p>
       </div>
     </div>
-    <a class="link" href="#dashboard" onclick="dialog.close()">View renewal tasks</a>
     <p class="error" id="account-error" role="alert"></p>
   </div>`, btn('Sign out', 'signOut(this)'));
 }
