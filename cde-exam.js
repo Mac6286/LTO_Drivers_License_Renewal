@@ -1,13 +1,21 @@
 const cdeLetters = ['A', 'B', 'C', 'D'];
+const cdeExamQuestions = cdeQuestions.slice(0, 3);
 const cdePassingPercent = 80;
-const cdePassingScore = Math.ceil(cdeQuestions.length * cdePassingPercent / 100);
+const cdePassingScore = Math.ceil(cdeExamQuestions.length * cdePassingPercent / 100);
 
 function exam() {
   const { cdeExamDraft, cdeExamResult, cde } = activeRecord;
+  if (cdeExamDraft && (cdeExamDraft.index >= cdeExamQuestions.length || cdeExamDraft.answers.length > cdeExamQuestions.length)) {
+    activeRecord.cdeExamDraft = {
+      index: Math.min(cdeExamDraft.index, cdeExamQuestions.length - 1),
+      answers: cdeExamDraft.answers.slice(0, cdeExamQuestions.length),
+    };
+    save();
+  }
   return `<section class="card cde-exam" aria-labelledby="cde-title">
     <h1 id="cde-title">Comprehensive Driver's Education (CDE) Exam</h1>
     <p class="cde-intro">Practice exam for the renewal demo</p>
-    ${cdeExamDraft ? cdeQuestionView(cdeExamDraft) : cdeExamResult ? cdeResultView(cdeExamResult) :
+    ${activeRecord.cdeExamDraft ? cdeQuestionView(activeRecord.cdeExamDraft) : cdeExamResult ? cdeResultView(cdeExamResult) :
       cde ? `<div class="cde-content"><p>The CDE exam is already complete for this record.</p>
         ${goBtn('Continue to medical certificate', 'medical', true)}</div>` : cdeStartView()}
   </section>`;
@@ -17,7 +25,7 @@ function cdeStartView() {
   return `<div class="cde-content">
     <h2>Before you begin</h2>
     <p>Choose the one best answer for each question. Each correct answer is worth 1 point.</p>
-    <p>You need <strong>${cdePassingScore} of ${cdeQuestions.length} correct (${cdePassingPercent}%)</strong> to pass. There is no time limit.</p>
+    <p>You need <strong>${cdePassingScore} of ${cdeExamQuestions.length} correct (${cdePassingPercent}%)</strong> to pass. There is no time limit.</p>
     ${cdeReviewer()}
     <div class="renewal-actions">
       ${goBtn('Back to license documents', 'license')}
@@ -27,10 +35,10 @@ function cdeStartView() {
 }
 
 function cdeQuestionView({ index, answers }) {
-  const { prompt, choices } = cdeQuestions[index];
-  const last = index === cdeQuestions.length - 1;
+  const { prompt, choices } = cdeExamQuestions[index];
+  const last = index === cdeExamQuestions.length - 1;
   return `<form class="cde-content" onsubmit="submitCdeQuestion(event)">
-    <p class="cde-position">Question ${index + 1} of ${cdeQuestions.length}</p>
+    <p class="cde-position">Question ${index + 1} of ${cdeExamQuestions.length}</p>
     <fieldset class="cde-question">
       <legend id="cde-question" tabindex="-1">${esc(prompt)}</legend>
       ${choices.map((choice, option) => {
@@ -48,18 +56,19 @@ function cdeQuestionView({ index, answers }) {
   </form>`;
 }
 
-function cdeResultView({ score, answers }) {
-  const passed = score >= cdePassingScore;
+function cdeResultView({ answers }) {
+  const examScore = cdeExamQuestions.filter((question, index) => question.answer === answers[index]).length;
+  const passed = examScore >= cdePassingScore;
   return `<div class="cde-content">
     <div class="cde-result">
       ${badge(passed ? 'Passed' : 'Try again', passed ? 'ok' : 'warn')}
-      <h2 id="cde-result" tabindex="-1">${score} of ${cdeQuestions.length} correct (${Math.round(score * 100 / cdeQuestions.length)}%)</h2>
+      <h2 id="cde-result" tabindex="-1">${examScore} of ${cdeExamQuestions.length} correct (${Math.round(examScore * 100 / cdeExamQuestions.length)}%)</h2>
       <p>${passed ? 'You reached the passing score.' : 'You need at least ' + cdePassingScore + ' correct answers to pass.'}</p>
     </div>
     <details class="cde-review">
       <summary>Review answers and explanations</summary>
       <ol>
-        ${cdeQuestions.map(({ prompt, choices, answer, explanation }, index) => `<li>
+        ${cdeExamQuestions.map(({ prompt, choices, answer, explanation }, index) => `<li>
           <strong>${esc(prompt)}</strong>
           ${badge(answers[index] === answer ? 'Correct' : 'Incorrect', answers[index] === answer ? 'ok' : 'warn')}
           <p>Your answer: ${answers[index]}.</p>
@@ -191,15 +200,15 @@ function submitCdeQuestion(event) {
   if (!draft || !cdeLetters.includes(answer)) return;
   draft.answers[draft.index] = answer;
 
-  const unanswered = cdeQuestions.findIndex((_, index) => !cdeLetters.includes(draft.answers[index]));
-  if (draft.index < cdeQuestions.length - 1 || unanswered !== -1) {
-    draft.index = draft.index < cdeQuestions.length - 1 ? draft.index + 1 : unanswered;
+  const unanswered = cdeExamQuestions.findIndex((_, index) => !cdeLetters.includes(draft.answers[index]));
+  if (draft.index < cdeExamQuestions.length - 1 || unanswered !== -1) {
+    draft.index = draft.index < cdeExamQuestions.length - 1 ? draft.index + 1 : unanswered;
     save();
     showCdeQuestion();
     return;
   }
 
-  const score = cdeQuestions.filter((question, index) => question.answer === draft.answers[index]).length;
+  const score = cdeExamQuestions.filter((question, index) => question.answer === draft.answers[index]).length;
   activeRecord.cdeExamResult = { score, answers: draft.answers };
   delete activeRecord.cdeExamDraft;
   if (score >= cdePassingScore) activeRecord.cde = true;

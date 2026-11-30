@@ -18,7 +18,7 @@ While signed in, open **Renewal tasks** in the header to check the status of eac
 
 Start with **View requirements**, then choose **Continue to license documents**. Attach JPG or PNG files for both sides of the current card. If the card was lost, choose **My license is lost**, attach a sample Affidavit of Loss, and confirm that you applied for a duplicate. The [LTO Citizen’s Charter, section 5.2](https://www.lto.gov.ph/wp-content/uploads/2024/05/LTO_CC_05-30-2024.pdf) lists the documents for that application. The demo stores sample files in the browser and records the confirmation. Apply for the duplicate through LTO.
 
-After saving the license documents, continue to the practice **CDE exam**. It takes 20 correct answers out of 25 to pass. Answers and results are saved in the current browser. The demo lets you review explanations after submitting.
+After saving the license documents, continue to the **CDE exam**. It has three questions; all three must be answered correctly to meet the 80% passing score. Answers and results are saved in the current browser, and explanations are available after submitting.
 
 From a passing result, choose **Continue to medical certificate**. Enter the clinic name and date of issue, then attach a sample PDF, PNG, or JPG up to 5 MB. **Continue** saves the file in the current browser and completes the demo task. The demo does not send the file to a clinic or to LTO.
 
