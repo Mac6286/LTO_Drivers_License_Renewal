@@ -4439,7 +4439,7 @@ function dashboard() {
       ${tasks.map((task, index) => {
         const classes = [
           task === current ? 'task-current' : '',
-          task.status === finished ? 'task-completed' : '',
+          task.status === 'Completed' ? 'task-completed' : '',
         ].filter(Boolean).join(' ');
         return `<li${classes ? ` class="${classes}"` : ''}${task === current ? ' aria-current="step"' : ''}>
           <span class="row-number" aria-hidden="true">${index + 1}</span>
