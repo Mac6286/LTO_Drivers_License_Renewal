@@ -724,6 +724,82 @@ input[type="file"]:disabled::file-selector-button {
   background: var(--blue-soft);
 }
 .appointment-address p { margin: .25rem 0; }
+.appointment-calendar-field { margin: 1.25rem 0 0; padding: 0; border: 0; }
+.appointment-calendar-field legend { font-weight: 700; }
+.appointment-calendar-field > p { margin-block: .375rem .75rem; }
+.appointment-calendar {
+  max-width: 32rem;
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  background: var(--white);
+}
+.appointment-calendar-header {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+.appointment-calendar-header .btn { min-width: 2.75rem; min-height: 2.75rem; padding: .25rem; }
+.appointment-calendar-header h2 { text-align: center; font-size: 1.125rem; }
+.appointment-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: .25rem;
+}
+.appointment-calendar-weekday {
+  padding-block: .35rem;
+  color: var(--body);
+  font-size: .8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+.appointment-calendar-day {
+  display: grid;
+  min-width: 0;
+  min-height: 3.5rem;
+  place-content: center;
+  justify-items: center;
+  gap: .05rem;
+  padding: .2rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--white);
+  color: var(--ink);
+}
+.appointment-calendar-day:not(:disabled):hover,
+.appointment-calendar-day.selected {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+.appointment-calendar-day.selected { box-shadow: inset 0 0 0 1px var(--blue); }
+.appointment-calendar-day:disabled {
+  background: #edf0f4;
+  color: #788493;
+  cursor: not-allowed;
+}
+.appointment-calendar-day small { font-size: .6875rem; line-height: 1.1; }
+.appointment-calendar-empty { min-height: 3.5rem; }
+.appointment-calendar-legend {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  margin-top: .75rem;
+  font-size: .875rem;
+}
+.calendar-legend-full {
+  width: .875rem;
+  height: .875rem;
+  border: 1px solid var(--line);
+  border-radius: .2rem;
+  background: #edf0f4;
+}
+@media (max-width: 35rem) {
+  .appointment-calendar { padding: .5rem; }
+  .appointment-calendar-day { min-height: 3rem; font-size: .9375rem; }
+  .appointment-calendar-empty { min-height: 3rem; }
+}
 .office-match-count { margin: -.625rem 0 1rem; }
 .appointment-directory-note { margin: 1rem 0; }
 .booking-times .appointment-slot { min-height: 3.75rem; }

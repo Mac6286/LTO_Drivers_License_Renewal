@@ -6,6 +6,8 @@ const legacyOfficeTimes = new Map([
 const defaultOfficeTimes = ['9:00 AM', '2:00 PM'];
 const bookingWindowDays = 30;
 const bookingDateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'full', timeZone: 'UTC' });
+const appointmentMonthLabel = new Intl.DateTimeFormat('en-PH', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+let appointmentCalendarMonth = '';
 
 function friendlyDate(isoDate) {
   return bookingDateLabel.format(new Date(isoDate + 'T00:00:00Z'));
@@ -29,6 +31,60 @@ function appointmentDates() {
     dates.push(date.toISOString().slice(0, 10));
   }
   return dates;
+}
+
+function appointmentDateStatus(day) {
+  const index = appointmentDates().indexOf(day);
+  if (index === -1) return savedAppointment() && activeRecord.date === day ? 'available' : 'unavailable';
+  if (index % 5 === 4 && !(savedAppointment() && activeRecord.date === day)) return 'full';
+  return 'available';
+}
+
+function appointmentCalendar() {
+  const dates = appointmentDates();
+  const selectedDate = activeRecord.date && savedAppointment() ? activeRecord.date : dates[0] ?? manilaDate();
+  appointmentCalendarMonth ||= selectedDate.slice(0, 7);
+  const [year, month] = appointmentCalendarMonth.split('-').map(Number);
+  const firstDay = new Date(Date.UTC(year, month - 1, 1));
+  const dayCount = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const minMonth = manilaDate().slice(0, 7);
+  const maxMonth = dates[dates.length - 1]?.slice(0, 7) ?? minMonth;
+  const cells = Array.from({ length: firstDay.getUTCDay() }, () =>
+    '<span class="appointment-calendar-empty" aria-hidden="true"></span>');
+
+  for (let dayNumber = 1; dayNumber <= dayCount; dayNumber++) {
+    const day = `${year}-${String(month).padStart(2, '0')}-${String(dayNumber).padStart(2, '0')}`;
+    const status = appointmentDateStatus(day);
+    const selected = day === activeRecord.date;
+    const unavailableLabel = status === 'full' ? 'Fully booked' : status === 'unavailable' ? 'Unavailable' : '';
+    cells.push(`<button type="button" class="appointment-calendar-day${status === 'full' ? ' fully-booked' : ''}${selected ? ' selected' : ''}"
+        aria-label="${esc(friendlyDate(day) + (unavailableLabel ? ', ' + unavailableLabel : ''))}"
+        aria-pressed="${selected}"${status !== 'available' ? ' disabled' : ''}
+        onclick="changeAppointmentDate('${day}')"><span>${dayNumber}</span>${status === 'full' ? '<small>Full</small>' : ''}</button>`);
+  }
+
+  return `<div class="appointment-calendar" aria-label="Appointment dates">
+    <div class="appointment-calendar-header">
+      <button type="button" class="btn" aria-label="Previous month"${appointmentCalendarMonth <= minMonth ? ' disabled' : ''}
+        onclick="changeAppointmentCalendarMonth(-1)">‹</button>
+      <h2 aria-live="polite">${appointmentMonthLabel.format(firstDay)}</h2>
+      <button type="button" class="btn" aria-label="Next month"${appointmentCalendarMonth >= maxMonth ? ' disabled' : ''}
+        onclick="changeAppointmentCalendarMonth(1)">›</button>
+    </div>
+    <div class="appointment-calendar-grid" role="group" aria-label="Days of the week">
+      ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day, index) =>
+        `<span class="appointment-calendar-weekday" aria-label="${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][index]}">${day}</span>`).join('')}
+      ${cells.join('')}
+    </div>
+    <p class="appointment-calendar-legend"><span class="calendar-legend-full" aria-hidden="true"></span> Fully booked</p>
+  </div>`;
+}
+
+function changeAppointmentCalendarMonth(offset) {
+  const [year, month] = appointmentCalendarMonth.split('-').map(Number);
+  const nextMonth = new Date(Date.UTC(year, month - 1 + offset, 1));
+  appointmentCalendarMonth = `${nextMonth.getUTCFullYear()}-${String(nextMonth.getUTCMonth() + 1).padStart(2, '0')}`;
+  $('appointment-calendar-container').innerHTML = appointmentCalendar();
 }
 
 function savedAppointment() {
@@ -141,7 +197,7 @@ function appointment() {
       </label>
       <p id="office-match-count" class="office-match-count" role="status">${officeMatchMessage(region, municipality, choices.count)}</p>
       <div id="appointment-options">${office ? appointmentOptions() : ''}</div>
-      <p class="appointment-directory-note">Appointment times on this page are for practice. Check the <a class="link" href="https://lto.gov.ph/directory/" target="_blank" rel="noopener">official LTO directory</a> before visiting.</p>
+      <p class="appointment-directory-note">Availability shown is illustrative and may not reflect the branch’s current schedule. Check the <a class="link" href="https://lto.gov.ph/directory/" target="_blank" rel="noopener">official LTO directory</a> before visiting.</p>
       <p class="error" role="alert" tabindex="-1" id="appointment-error"></p>
       <div class="renewal-actions">
         ${goBtn('Back', back)}
@@ -160,26 +216,24 @@ function appointmentOptions() {
       <p>${esc(branch.address)}</p>
       <p>Choose another office for driver’s license renewal.</p>
     </div>`;
-  const dates = appointmentDates();
-  if (savedAppointment() && !dates.includes(date)) dates.unshift(date);
+  appointmentCalendarMonth = '';
   return `<div class="appointment-address">
       <strong>${esc(branch.name)}</strong>
       <p>${esc(branch.address)}</p>
       ${branch.url ? `<a class="link" href="${esc(branch.url)}" target="_blank" rel="noopener">${branch.region === 'BARMM' ? 'Bangsamoro Land Transportation Office' : 'Check office services'}</a>` : ''}
     </div>
-    <label class="field" for="appointment-date">Appointment date
-      <select id="appointment-date" name="appointmentDate" required onchange="changeAppointmentDate(this.value)">
-        <option value="">Choose a date</option>
-        ${dates.map(day => `<option value="${esc(day)}"${day === date ? ' selected' : ''}>${friendlyDate(day)}</option>`).join('')}
-      </select>
-    </label>
+    <fieldset class="appointment-calendar-field">
+      <legend>Appointment date</legend>
+      <p>Select an available date. Fully booked dates are greyed out and cannot be selected.</p>
+      <div id="appointment-calendar-container">${appointmentCalendar()}</div>
+    </fieldset>
     <div id="appointment-times">${appointmentTimes()}</div>`;
 }
 
 function timesForDate(office, date) {
   const branch = appointmentOffices.get(office);
   if (!branch || branch.noRenewal) return [];
-  const times = appointmentDates().includes(date) ? (legacyOfficeTimes.get(office) ?? defaultOfficeTimes) : [];
+  const times = appointmentDateStatus(date) === 'available' ? (legacyOfficeTimes.get(office) ?? defaultOfficeTimes) : [];
   if (savedAppointment() && !times.includes(activeRecord.time)) return [activeRecord.time, ...times];
   return times;
 }
@@ -207,16 +261,19 @@ function changeAppointmentOffice(office) {
   activeRecord.date = '';
   activeRecord.time = '';
   activeRecord.bookingConfirmed = false;
+  appointmentCalendarMonth = '';
   save();
   $('appointment-options').innerHTML = appointmentOptions();
   $('appointment-error').textContent = '';
 }
 
 function changeAppointmentDate(date) {
+  if (appointmentDateStatus(date) !== 'available') return;
   activeRecord.date = date;
   activeRecord.time = '';
   activeRecord.bookingConfirmed = false;
   save();
+  $('appointment-calendar-container').innerHTML = appointmentCalendar();
   $('appointment-times').innerHTML = appointmentTimes();
   $('appointment-error').textContent = '';
 }
@@ -235,7 +292,7 @@ function confirmBooking(event) {
   const form = event.currentTarget;
   const { region, municipality, office } = form.elements;
   const branch = officeInMunicipality(region.value, municipality.value, office.value);
-  const day = form.elements.appointmentDate?.value;
+  const day = activeRecord.date;
   const chosenTime = new FormData(form).get('slot');
   const error = $('appointment-error');
   const reject = (message, input) => {
