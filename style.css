@@ -528,6 +528,7 @@ p + p { margin-top: .75rem; }
 .intro-card { border-color: #b8cdea; background: #f0f5ff; }
 .intro-card .actions { align-items: stretch; }
 .field { display: block; margin: .875rem 0; font-size: 1.0625rem; font-weight: 650; }
+.mobile-number-warning { color: #962819; font-weight: 650; }
 .field :where(input:not([type="radio"], [type="checkbox"]), select, textarea) {
   display: block;
   width: 100%;

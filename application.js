@@ -30,7 +30,7 @@ function application() {
       <span class="renewal-saved" id="application-draft-status" role="status">${activeRecord.applicationDraft && draftSaveStates.get(activeRecord) === 'saved' ? 'Draft saved' : ''}</span>
     </div>
     <p>Enter the details from your current license and review them on the next page.</p>
-    <form oninput="saveApplicationDraft(this)" onsubmit="openApplicationReview(event)" autocomplete="off">
+    <form oninput="saveApplicationDraft(this); updateMobileNumberHint(this.elements.mobile)" onsubmit="openApplicationReview(event)" autocomplete="off">
       <fieldset class="application-group">
         <legend>Your details</legend>
         <div class="application-grid">
@@ -39,7 +39,7 @@ function application() {
         </div>
         ${field('address', 'maxlength="180" placeholder="Enter your current address"', 'Include your street, barangay, city or municipality, and province or Metro Manila.')}
         <div class="application-grid">
-          ${field('mobile', 'type="tel" maxlength="20" placeholder="Enter your mobile number"', 'Use a Philippine mobile number starting with 09 or +63.')}
+          ${field('mobile', 'type="tel" maxlength="20" placeholder="Enter your mobile number"', 'Use 11 digits starting with 09 or +63 followed by 10 digits.')}
           ${field('email', 'type="email" maxlength="254" placeholder="Enter your email address"')}
         </div>
       </fieldset>
@@ -68,6 +68,18 @@ function readApplicationForm(form) {
   return Object.fromEntries(Object.keys(applicationFields).map(key => [key, form.elements[key].value]));
 }
 
+function updateMobileNumberHint(input) {
+  const hint = $('hint-mobile');
+  if (!hint) return;
+  const value = input.value.replace(/[\s()-]/g, '');
+  const digits = value.replace(/\D/g, '').length;
+  const extraDigits = value.startsWith('09') && digits > 11 || value.startsWith('+63') && digits > 12;
+  hint.textContent = extraDigits
+    ? 'This number has extra digits. Use 11 digits starting with 09 or +63 followed by 10 digits.'
+    : 'Use 11 digits starting with 09 or +63 followed by 10 digits.';
+  hint.classList.toggle('mobile-number-warning', extraDigits);
+}
+
 function saveApplicationDraft(form) {
   const draft = readApplicationForm(form);
   const previous = applicationValues();
@@ -86,7 +98,11 @@ function applicationIssue(values) {
   if (values.birthDate < birthDateStart || values.birthDate > manilaDate()) {
     return ['birthDate', 'Enter a valid date of birth.'];
   }
-  if (!/^(?:09\d{9}|\+639\d{9})$/.test(values.mobile.replace(/[\s()-]/g, ''))) {
+  const mobile = values.mobile.replace(/[\s()-]/g, '');
+  if (/^(?:09\d{10,}|\+639\d{10,})$/.test(mobile)) {
+    return ['mobile', 'This number has extra digits. Use 11 digits starting with 09 or +63 followed by 10 digits.'];
+  }
+  if (!/^(?:09\d{9}|\+639\d{9})$/.test(mobile)) {
     return ['mobile', 'Enter a Philippine mobile number starting with 09 or +63.'];
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
