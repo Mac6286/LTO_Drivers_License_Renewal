@@ -32,7 +32,7 @@ The branch list starts with the [2024 LTO Citizen’s Charter office directory](
 
 On **Pay your fees**, review the order summary and choose a payment path. **Pay Online** opens the mock gateway. Select GCash, Maya, or Credit/Debit Card and choose **Simulate Successful Payment**. Application status shows **Paid** and a simulated receipt. The gateway collects no financial credentials and makes no charge.
 
-**Pay at LTO Office** opens Application status directly. It shows **Pending Payment** and a walk-in payment slip with the amount due. Both paths let you view and save the application and its payment document as a prototype PDF.
+**Pay at LTO Office** opens Application status directly. It shows **Pending Payment** and a walk-in payment slip with the amount due. You can change to another method until payment is made at the office. Both paths let you view and save the application and its payment document as a PDF.
 
 ### Why these fields
 

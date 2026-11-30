@@ -138,7 +138,7 @@ function recordPayment(method) {
   };
   if (commitPayment({
     pay: office ? 'At office' : 'Paid', paymentTransaction: transaction, submitted: true,
-    stage: 5, applicationReference: 'MOCK-RN-' + id,
+    stage: 5, applicationReference: activeRecord.applicationReference ?? 'MOCK-RN-' + id,
   })) go('tracking');
 }
 
@@ -152,6 +152,28 @@ function continuePayment(event) {
     recordPayment('office');
   } catch {
     $('payment-error').textContent = 'The walk-in payment slip could not be created. Please try again.';
+  }
+}
+
+function changePaymentMethod() {
+  const document = paymentDocument();
+  if (activeRecord.pay !== 'At office' || document?.method !== 'office') return;
+
+  const previous = {
+    pay: activeRecord.pay,
+    submitted: activeRecord.submitted,
+    stage: activeRecord.stage,
+    paymentTransaction: activeRecord.paymentTransaction,
+  };
+  activeRecord.pay = 'Unpaid';
+  activeRecord.submitted = false;
+  activeRecord.stage = 4;
+  delete activeRecord.paymentTransaction;
+  if (save()) go('payment');
+  else {
+    Object.assign(activeRecord, previous);
+    updateRenewalTaskMonitor();
+    $('payment-pdf-error').textContent = 'Your payment method could not be changed. Please try again.';
   }
 }
 
@@ -310,8 +332,10 @@ function tracking() {
       </section>
       <div class="actions">
         ${goBtn(office ? 'View application and payment slip' : 'View application and receipt', 'confirmation')}
+        ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
       </div>
+      ${office ? '<p>You can choose another method until payment is made at the office.</p>' : ''}
       <p class="error" id="payment-pdf-error" role="alert"></p>`
       : `<p>Continue your renewal to select a payment method.</p>
          <div class="actions">${goBtn('Continue renewal', next(), true)}</div>`}
