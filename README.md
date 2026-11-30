@@ -1,0 +1,67 @@
+# Renewal Desk
+
+Renewal Desk is an unofficial practice site for Philippine driver's license renewal. The renewal records, appointments, and payments are simulated.
+
+## Run the project
+
+1. Install Node.js 22.13 or later.
+2. Extract the ZIP and open a terminal in the extracted folder.
+3. Run `node server.mjs`.
+4. Open [Renewal Desk](http://127.0.0.1:3000) or [the interactive preview](http://127.0.0.1:3000/preview.html).
+5. Sign in with your account or choose **Create an account**. The preview uses the same server and accounts as the main page.
+
+Forms start blank for new renewals. The site saves your own entries so you can review or edit them later. Older prototype drafts and receipts remain in their existing browser storage. This version starts a new draft to keep old sample values out.
+
+A new renewal opens **Before you start**. Continue to **Your renewal tasks** to check requirements and work through the renewal steps. Returning drivers resume from the task list, with progress and any draft restored from the same browser.
+
+While signed in, open **Renewal tasks** in the header to check the status of each task without leaving your current page. **View all renewal tasks** opens the full checklist.
+
+Start with **View requirements**, then choose **Continue to license documents**. Attach JPG or PNG files for both sides of the current card. If the card was lost, choose **My license is lost**, attach a sample Affidavit of Loss, and confirm that you applied for a duplicate. The [LTO Citizen’s Charter, section 5.2](https://www.lto.gov.ph/wp-content/uploads/2024/05/LTO_CC_05-30-2024.pdf) lists the documents for that application. The demo stores sample files in the browser and records the confirmation. Apply for the duplicate through LTO.
+
+After saving the license documents, continue to the practice **CDE exam**. It takes 20 correct answers out of 25 to pass. Answers and results are saved in the current browser. The demo lets you review explanations after submitting.
+
+From a passing result, choose **Continue to medical certificate**. Enter the clinic name and date of issue, then attach a sample PDF, PNG, or JPG up to 5 MB. **Continue** saves the file in the current browser and completes the demo task. The demo does not send the file to a clinic or to LTO.
+
+After completing the requirements, fill in the **Driver's license renewal application**. Enter your name, birth date, address, mobile number, email, license number, license type, and expiry date. **Review application** shows what you entered. **Edit details** returns to the form so you can correct and review your entries before booking.
+
+On **Choose an LTO office and appointment**, choose a region, then a city or municipality in that region, then an LTO office that serves that location. Changing the region clears the city or municipality, office, date, and time. Changing the city or municipality clears the office, date, and time. Select a branch, check its listed address, then pick a date and a sample time in Philippine time. **Back** returns to application review and **Continue to payment** confirms the demo appointment and updates the task list.
+
+The office picker contains a static directory snapshot covering all 18 geographic regions. Its 383 entries include district offices, extension offices, licensing centers, and driver’s license renewal offices. A branch can appear under its geographic region even if LTO’s directory files it under a different administrative office. Check the [official LTO directory](https://lto.gov.ph/directory/) or the [Bangsamoro Land Transportation Office](https://motc.bangsamoro.gov.ph/blto-barmm/) before visiting, since office locations and services may change. Appointment dates and times are simulated.
+
+The branch list starts with the [2024 LTO Citizen’s Charter office directory](https://cdnc.heyzine.com/files/uploaded/aa0eca98eab0a56a3842039443dddb1c190e51b3.pdf). It also uses the [NCR office directory](https://www.ltoncr.com/lto-ncr-offices-directory/), [Pasig City Extension Office profile](https://www.ltoncr.com/pasig-city-extension-office/), regional directories for [Ilocos](https://lto.gov.ph/wp-content/uploads/2025/07/LTO-R1-Directory-07-01-2025.pdf), [CALABARZON](https://www.lto.gov.ph/wp-content/uploads/2023/09/LTO_R4A_Directory.pdf), [Western Visayas](https://www.lto.gov.ph/wp-content/uploads/2023/09/LTO_R6_Directory.pdf), [Central Visayas](https://www.lto.gov.ph/wp-content/uploads/2024/04/LTO_R7_Directory_04022024.pdf), [Eastern Visayas](https://lto.gov.ph/wp-content/uploads/2024/07/LTO-R8-7-23-2024.pdf), and [Northern Mindanao](https://lto.gov.ph/wp-content/uploads/2025/03/LTO-R10-Directory-03-12-2025-2.pdf), and selected additional entries from the [2019 LTO Citizen’s Charter](https://filipiknow.net/wp-content/uploads/2020/09/2019_Citizens-Charter-of-Land-Transportation-Office.pdf). Regional grouping follows the geographic boundaries for the [Negros Island Region](https://lawphil.net/statutes/repacts/ra2024/pdf/ra_12000_2024.pdf) and [Sulu](https://psa.gov.ph/content/province-sulu-officially-transferred-region-ix-zamboanga-peninsula).
+
+On **Pay your fees**, review the order summary and choose a payment path. **Pay Online** opens the mock gateway. Select GCash, Maya, or Credit/Debit Card and choose **Simulate Successful Payment**. Application status shows **Paid** and a simulated receipt. The gateway collects no financial credentials and makes no charge.
+
+**Pay at LTO Office** opens Application status directly. It shows **Pending Payment** and a walk-in payment slip with the amount due. Both paths let you view and save the application and its payment document as a prototype PDF.
+
+### Why these fields
+
+The [LTO Citizen’s Charter, section 4](https://www.lto.gov.ph/wp-content/uploads/2024/05/LTO_CC_05-30-2024.pdf) describes entering required LTMS profile details before applying for renewal and selecting an appointment. The [LTO licensing form in the implementing rules, Annex A](https://www.lto.gov.ph/wp-content/uploads/2023/09/IRR-RA10930.pdf) is a reference for the identity, address, contact, and license fields. The [January 2024 LTO memorandum](https://naro.law.upd.edu.ph/issuances/3242) directs LTO offices to use LTMS records for plain renewals in place of requiring applicants to complete the paper form. This demo uses a short set of fields to let users practice checking their details, which stay in the current browser.
+
+## How sign-in works
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /api/auth/register` | Accepts a test email and a password of 12 to 256 characters. Saves the account with a hashed password and signs the user in. |
+| `POST /api/auth/login` | Accepts JSON with `username`, `password`, and an optional `remember` flag. Verifies the password hash and sets an HTTP-only session cookie. |
+| `GET /api/auth/session` | Restores sign-in on page load. Returns `user: null` when the session is missing or expired. |
+| `POST /api/auth/logout` | Accepts an empty JSON object, ends the server session, and clears the browser cookie. |
+
+The frontend and routes run on the same server. A successful sign-in opens **Before you start** for new renewals and **Your renewal tasks** for returning drivers. Sessions expire after eight hours or when the server restarts. Renewal drafts stay in the current browser.
+
+**Remember me** lets the browser keep the sign-in cookie after closing the browser, within the same eight-hour session limit. **Forgot password?** shows sign-in help for the demo. The project has no email delivery or password reset service.
+
+Registered accounts persist in `.renewal-users.sqlite` across server restarts. Set `RENEWAL_DATABASE_PATH` to use a different file. Registration uses an email address and password.
+
+## Use a private test account
+
+PowerShell 7 example. Run these commands in the project folder, using your own test credentials.
+
+```powershell
+$env:RENEWAL_EMAIL = 'tester@example.test'
+$env:RENEWAL_USERNAME = 'tester'
+$env:RENEWAL_PASSWORD_HASH = Read-Host 'Choose a test password' -MaskInput | node hash-password.mjs
+node server.mjs
+```
+
+Set all three values to add an operator-configured account. Registration works without setting any of them. Keep the hash out of source control. The server listens on loopback. If used behind a local HTTPS reverse proxy, set `RENEWAL_ORIGIN` to the HTTPS origin and forward the original `Host` header. The session cookie then uses the `Secure` attribute.

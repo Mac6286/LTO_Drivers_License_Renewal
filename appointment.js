@@ -1,191 +1,275 @@
-let month = 0;
-const slotsLost = new Set();
+const legacyOfficeTimes = new Map([
+  ['Quezon City', ['9:00 AM', '2:00 PM']],
+  ['Makati', ['8:30 AM', '2:30 PM']],
+  ['Pasig', ['9:30 AM', '1:30 PM']],
+]);
+const defaultOfficeTimes = ['9:00 AM', '2:00 PM'];
+const bookingWindowDays = 30;
+const bookingDateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'full', timeZone: 'UTC' });
 
-function resetBooking() {
-  resetBookingMonth();
-  slotsLost.clear();
+function friendlyDate(isoDate) {
+  return bookingDateLabel.format(new Date(isoDate + 'T00:00:00Z'));
 }
-const offices = {
-  'Quezon City': '12 Sample Avenue, Quezon City',
-  Makati: '28 Demo Street, Makati City',
-  Pasig: '6 Example Road, Pasig City',
-};
 
-const officeNames = Object.keys(offices);
-const firstBookingYear = 2026;
-const firstBookingMonth = 11;
-const lastBookingOffset = 5;
-const bookDay = new Intl.DateTimeFormat('en-PH', { dateStyle: 'full' });
+function appointmentSummary() {
+  const { office, date, time } = activeRecord;
+  if (!office || !date || !time) return 'No appointment selected';
+  const branch = appointmentOffices.get(office);
+  return [branch?.name ?? office, branch?.address, friendlyDate(date), time].filter(Boolean).join(' · ');
+}
+
+const visitDetails = () => esc(appointmentSummary());
+
+function appointmentDates() {
+  const dates = [];
+  const date = new Date(manilaDate() + 'T00:00:00Z');
+  for (let offset = 0; offset < bookingWindowDays; offset++) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
+    dates.push(date.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+function savedAppointment() {
+  const { date, time, bookingConfirmed } = activeRecord;
+  return Boolean(date && time && bookingConfirmed !== false);
+}
+
+function municipalityInRegion(region, municipality) {
+  const place = appointmentMunicipalities.get(municipality);
+  return appointmentRegions.has(region) && place?.region === region ? place : null;
+}
+
+function officeInMunicipality(region, municipality, office) {
+  const branch = appointmentOffices.get(office);
+  return municipalityInRegion(region, municipality) && branch?.region === region &&
+    branch.municipalityKey === municipality && !branch.noRenewal ? branch : null;
+}
+
+function appointmentSelection(record = activeRecord) {
+  // Older drafts have an office or municipality, but no explicit region.
+  const office = appointmentOffices.get(record.office);
+  const municipality = record.appointmentMunicipality ?? office?.municipalityKey ?? '';
+  const region = record.appointmentRegion ?? appointmentMunicipalities.get(municipality)?.region ?? '';
+  return {
+    region: appointmentRegions.has(region) ? region : '',
+    municipality: municipalityInRegion(region, municipality) ? municipality : '',
+    office: officeInMunicipality(region, municipality, record.office)?.id ?? '',
+  };
+}
+
+function selectionOptions(placeholder, options, selected = '') {
+  return `<option value="">${placeholder}</option>` + options.map(([value, label]) =>
+    `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
+}
+
+function municipalityOptions(region, selected = '') {
+  const places = Array.from(appointmentMunicipalities)
+    .filter(([, place]) => place.region === region)
+    .map(([key, place]) => [key, place.name])
+    .sort(([, a], [, b]) => a.localeCompare(b, 'en-PH'));
+  return selectionOptions('Select City/Municipality', places, selected);
+}
+
+function officeChoices(region, municipality, selected = '') {
+  const offices = (municipalityInRegion(region, municipality)?.offices ?? [])
+    .filter(branch => branch.region === region && branch.municipalityKey === municipality);
+  return {
+    count: offices.length,
+    options: selectionOptions('Select LTO Office', offices.map(({ id, name }) => [id, name]), selected),
+  };
+}
+
+function officeMatchMessage(region, municipality, count) {
+  if (!region) return 'Select a region to see its cities and municipalities.';
+  if (!municipality) return 'Select a city or municipality to see its LTO offices.';
+  if (!count) return 'No renewal offices are listed for this city or municipality.';
+  return count === 1 ? '1 office in this city or municipality.' : `${count} offices in this city or municipality.`;
+}
+
+function resetAppointmentOffices() {
+  const { appointmentRegion: region, appointmentMunicipality: municipality } = activeRecord;
+  const choices = officeChoices(region, municipality);
+  const officeSelect = $('appointment-office');
+  officeSelect.innerHTML = choices.options;
+  officeSelect.value = '';
+  officeSelect.disabled = !municipality;
+  $('office-match-count').textContent = officeMatchMessage(region, municipality, choices.count);
+  changeAppointmentOffice('');
+}
+
+function changeAppointmentRegion(region) {
+  activeRecord.appointmentRegion = appointmentRegions.has(region) ? region : '';
+  activeRecord.appointmentMunicipality = '';
+  const municipalitySelect = $('appointment-municipality');
+  municipalitySelect.innerHTML = municipalityOptions(activeRecord.appointmentRegion);
+  municipalitySelect.value = '';
+  municipalitySelect.disabled = !activeRecord.appointmentRegion;
+  resetAppointmentOffices();
+}
+
+function changeAppointmentMunicipality(municipality) {
+  const region = $('appointment-region').value;
+  activeRecord.appointmentRegion = appointmentRegions.has(region) ? region : '';
+  activeRecord.appointmentMunicipality = municipalityInRegion(region, municipality) ? municipality : '';
+  resetAppointmentOffices();
+}
 
 function appointment() {
-  return `${heading('Book your appointment', 'Choose a sample office, date, and time for your visit.')}
-    <div class="card">
-      <h2>Choose an office</h2>
-      <label class="field">Find an office
-        <input id="search" type="search" placeholder="For example, Quezon City" oninput="filterOffice()">
+  const { region, municipality, office } = appointmentSelection();
+  const choices = officeChoices(region, municipality, office);
+  const back = activeRecord.applicationReady ? 'application-review' : 'application';
+  return `<section class="card renewal-panel appointment-panel">
+    <h1>Choose an LTO office and appointment</h1>
+    <p>Choose a region, then a city or municipality and an LTO office. Pick an appointment date and time after selecting an office.</p>
+    <form onsubmit="confirmBooking(event)">
+      <label class="field">Region
+        <select id="appointment-region" name="region" required onchange="changeAppointmentRegion(this.value)">
+          ${selectionOptions('Select Region', Array.from(appointmentRegions), region)}
+        </select>
       </label>
-      <label class="field">LTO office<select id="office" onchange="changeOffice(this.value)"></select></label>
-      <p id="office-results" role="status"></p>
-      <div id="booking"></div>
+      <label class="field">City / Municipality
+        <select id="appointment-municipality" name="municipality" required onchange="changeAppointmentMunicipality(this.value)"${region ? '' : ' disabled'}>
+          ${municipalityOptions(region, municipality)}
+        </select>
+      </label>
+      <label class="field">LTO Office
+        <select id="appointment-office" name="office" required aria-describedby="office-match-count" onchange="changeAppointmentOffice(this.value)"${municipality ? '' : ' disabled'}>
+          ${choices.options}
+        </select>
+      </label>
+      <p id="office-match-count" class="office-match-count" role="status">${officeMatchMessage(region, municipality, choices.count)}</p>
+      <div id="appointment-options">${office ? appointmentOptions() : ''}</div>
+      <p class="appointment-directory-note">Appointment times on this page are for practice. Check the <a class="link" href="https://lto.gov.ph/directory/" target="_blank" rel="noopener">official LTO directory</a> before visiting.</p>
+      <p class="error" role="alert" tabindex="-1" id="appointment-error"></p>
+      <div class="renewal-actions">
+        ${goBtn('Back', back)}
+        <button class="btn primary" type="submit">Continue to payment</button>
+      </div>
+    </form>
+  </section>`;
+}
+
+function appointmentOptions() {
+  const { office, date } = activeRecord;
+  const branch = appointmentOffices.get(office);
+  if (!branch) return '';
+  if (branch.noRenewal) return `<div class="appointment-address">
+      <strong>${esc(branch.name)}</strong>
+      <p>${esc(branch.address)}</p>
+      <p>Choose another office for driver’s license renewal.</p>
     </div>`;
+  const dates = appointmentDates();
+  if (savedAppointment() && !dates.includes(date)) dates.unshift(date);
+  return `<div class="appointment-address">
+      <strong>${esc(branch.name)}</strong>
+      <p>${esc(branch.address)}</p>
+      ${branch.url ? `<a class="link" href="${esc(branch.url)}" target="_blank" rel="noopener">${branch.region === 'BARMM' ? 'Bangsamoro Land Transportation Office' : 'Check office services'}</a>` : ''}
+    </div>
+    <label class="field" for="appointment-date">Appointment date
+      <select id="appointment-date" name="appointmentDate" required onchange="changeAppointmentDate(this.value)">
+        <option value="">Choose a date</option>
+        ${dates.map(day => `<option value="${esc(day)}"${day === date ? ' selected' : ''}>${friendlyDate(day)}</option>`).join('')}
+      </select>
+    </label>
+    <div id="appointment-times">${appointmentTimes()}</div>`;
 }
 
-function filterOffice() {
-  const query = $('search').value.trim().toLowerCase();
-  const found = officeNames.filter(name => offices[name].toLowerCase().includes(query));
-  const choices = activeRecord.office && !found.includes(activeRecord.office) ? [activeRecord.office, ...found] : found;
-  const office = $('office');
-  office.innerHTML = '<option value="">Select a sample office</option>' + options(choices);
-  office.value = activeRecord.office;
-  $('office-results').textContent = found.length ? '' : 'No matching offices. Try Makati, Pasig, or Quezon City.';
+function timesForDate(office, date) {
+  const branch = appointmentOffices.get(office);
+  if (!branch || branch.noRenewal) return [];
+  const times = appointmentDates().includes(date) ? (legacyOfficeTimes.get(office) ?? defaultOfficeTimes) : [];
+  if (savedAppointment() && !times.includes(activeRecord.time)) return [activeRecord.time, ...times];
+  return times;
 }
 
-function changeOffice(office) {
-  activeRecord.office = office;
+function appointmentTimes() {
+  const { office, date, time } = activeRecord;
+  const times = timesForDate(office, date);
+  if (!times.length) return '<p>Choose a date to see the times for that day.</p>';
+  return `<fieldset class="appointment-choices booking-times" aria-describedby="appointment-hint">
+    <legend>Available times</legend>
+    <p id="appointment-hint">${friendlyDate(date)} · Philippine time</p>
+    <div class="appointment-slots">
+      ${times.map(option => `<label class="appointment-slot">
+        <input type="radio" name="slot" value="${esc(option)}" required${option === time ? ' checked' : ''} onchange="selectAppointmentTime(this.value)">
+        <span>${esc(option)}</span>
+      </label>`).join('')}
+    </div>
+  </fieldset>`;
+}
+
+function changeAppointmentOffice(office) {
+  const region = $('appointment-region').value;
+  const municipality = $('appointment-municipality').value;
+  activeRecord.office = officeInMunicipality(region, municipality, office)?.id ?? '';
   activeRecord.date = '';
   activeRecord.time = '';
   activeRecord.bookingConfirmed = false;
-  month = 0;
   save();
-  booking();
+  $('appointment-options').innerHTML = appointmentOptions();
+  $('appointment-error').textContent = '';
 }
 
-function resetBookingMonth() {
-  if (!activeRecord.date) {
-    month = 0;
-    return;
-  }
-  const [year, selectedMonth] = activeRecord.date.split('-').map(Number);
-  const offset = (year - firstBookingYear) * 12 + selectedMonth - 1 - firstBookingMonth;
-  month = Math.min(lastBookingOffset, Math.max(0, offset)) || 0;
-}
-
-function dateStr(date) {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-}
-
-function friendlyDate(isoDate) {
-  return bookDay.format(new Date(isoDate + 'T12:00:00'));
-}
-
-function visitDetails() {
-  return activeRecord.date ? esc(activeRecord.office) + ' · ' + friendlyDate(activeRecord.date) + ' · ' + esc(activeRecord.time) : 'No appointment selected';
-}
-
-function availability(date) {
-  if (date.getDay() === 0 || date.getDay() === 6) return 'Closed';
-  return (date.getDate() + officeNames.indexOf(activeRecord.office)) % 6 === 0 ? 'Fully booked' : 'Available';
-}
-
-function moveMonth(offset) {
-  month += offset;
-  const focusId = month === 0 ? 'month-next' : month === lastBookingOffset ? 'month-previous' :
-    offset < 0 ? 'month-previous' : 'month-next';
-  booking(focusId);
-}
-
-function pickDate(date, focusId) {
-  if (date !== activeRecord.date) {
-    activeRecord.date = date;
-    activeRecord.time = '';
-    activeRecord.bookingConfirmed = false;
-    save();
-  }
-  booking(focusId);
-}
-
-function pickTime(time, focusId) {
-  activeRecord.time = time;
-  activeRecord.bookingConfirmed = false;
-  save();
-  booking(focusId);
-}
-
-function booking(focusId) {
-  const target = $('booking');
-  if (!activeRecord.office) {
-    target.innerHTML = note('Select an office to see the available dates.');
-    return;
-  }
-
-  const first = new Date(firstBookingYear, firstBookingMonth + month, 1);
-  const length = new Date(firstBookingYear, firstBookingMonth + month + 1, 0).getDate();
-  const label = first.toLocaleDateString('en-PH', { month: 'long', year: 'numeric' });
-  const dates = Array.from({ length }, (_, index) => {
-    const day = index + 1;
-    const date = new Date(first.getFullYear(), first.getMonth(), day);
-    return { day, id: dateStr(date), status: availability(date), label: bookDay.format(date) };
-  });
-  const available = dates.filter(date => date.status === 'Available');
-  const days = dates.map(({ day, id, status, label: dateName }) => {
-    const selected = id === activeRecord.date;
-    return `<button type="button" id="date-${id}" aria-label="${dateName}, ${status}" aria-pressed="${selected}"
-      class="day${status === 'Fully booked' ? ' booked' : ''}${selected ? ' chosen' : ''}"
-      ${status === 'Available' ? `onclick="pickDate('${id}', 'date-${id}')"` : 'disabled'}>${day}</button>`;
-  });
-
-  const times = (activeRecord.office === 'Makati' ? ['8:30 AM', '11:00 AM', '2:30 PM'] :
-    activeRecord.office === 'Pasig' ? ['9:30 AM', '1:30 PM', '3:00 PM'] :
-    ['9:00 AM', '10:00 AM', '2:00 PM']).filter(time => !slotsLost.has(activeRecord.office + activeRecord.date + time));
-  const timeButtons = times.map((time, index) =>
-    `<button type="button" class="btn${activeRecord.time === time ? ' primary' : ''}" id="time-${index}"
-      aria-pressed="${activeRecord.time === time}" onclick="pickTime('${time}', 'time-${index}')">${time}</button>`).join('');
-  const selectedInMonth = available.some(date => date.id === activeRecord.date);
-
-  target.innerHTML = `${note(offices[activeRecord.office] + ' · Sample office hours are Monday to Friday, 8 AM to 4 PM.')}
-    <div class="datehead">
-      <button type="button" class="btn" id="month-previous" onclick="moveMonth(-1)" aria-label="Previous month"${month === 0 ? ' disabled' : ''}>Previous</button>
-      <b id="month-label" aria-live="polite">${label}</b>
-      <button type="button" class="btn" id="month-next" onclick="moveMonth(1)" aria-label="Next month"${month === lastBookingOffset ? ' disabled' : ''}>Next</button>
-    </div>
-    <label class="field date-picker">Available dates
-      <select id="mobile-date" onchange="pickDate(this.value, 'mobile-date')">
-        <option value="" disabled${selectedInMonth ? '' : ' selected'}>Choose a date</option>
-        ${available.map(date => `<option value="${date.id}"${date.id === activeRecord.date ? ' selected' : ''}>${date.label}</option>`).join('')}
-      </select>
-    </label>
-    <div class="calendar-region">
-      <div class="calendar" role="group" aria-labelledby="month-label">
-        ${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => `<b aria-hidden="true">${day}</b>`).join('')}
-        ${'<span aria-hidden="true"></span>'.repeat(first.getDay())}${days.join('')}
-      </div>
-      <p><small>Crossed-out dates are fully booked. The office is closed on weekends.</small></p>
-    </div>
-    ${activeRecord.date ? `<section class="appointment-times" aria-labelledby="time-title">
-      <h3 id="time-title">Choose a time for ${friendlyDate(activeRecord.date)}</h3>
-      ${times.length ? `<div class="actions">${timeButtons}</div>` : note('Every time on this date is booked. Choose another date.')}
-    </section>` : note('Choose an available date to see visit times.')}
-    ${activeRecord.time ? `<section class="appointment-review" aria-labelledby="visit-title">
-      <h2 id="visit-title">Review your visit</h2>
-      ${info('Appointment', visitDetails())}
-      ${note('Bring your driver’s license and the original documents from your checklist.')}
-      <div class="actions">
-        ${btn('Continue to fees', 'confirmBooking()', true)}
-        ${btn('Simulate a booking conflict', 'loseSlot()')}
-      </div>
-    </section>` : ''}`;
-
-  if (focusId) $(focusId)?.focus();
-}
-
-function confirmBooking() {
-  if (!activeRecord.office || !activeRecord.date || !activeRecord.time) return;
-  activeRecord.bookingConfirmed = true;
-  advance(4, 'payment');
-}
-
-function loseSlot() {
-  slotsLost.add(activeRecord.office + activeRecord.date + activeRecord.time);
+function changeAppointmentDate(date) {
+  activeRecord.date = date;
   activeRecord.time = '';
   activeRecord.bookingConfirmed = false;
   save();
-  booking();
-  const time = $('time-0');
-  if (time) time.focus();
-  else {
-    const desktopDate = $('date-' + activeRecord.date);
-    if (desktopDate?.offsetParent) desktopDate.focus();
-    else $('mobile-date').focus();
+  $('appointment-times').innerHTML = appointmentTimes();
+  $('appointment-error').textContent = '';
+}
+
+function selectAppointmentTime(time) {
+  const { office, date } = activeRecord;
+  if (!timesForDate(office, date).includes(time)) return;
+  activeRecord.time = time;
+  activeRecord.bookingConfirmed = false;
+  $('appointment-error').textContent = '';
+  save();
+}
+
+function confirmBooking(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const { region, municipality, office } = form.elements;
+  const branch = officeInMunicipality(region.value, municipality.value, office.value);
+  const day = form.elements.appointmentDate?.value;
+  const chosenTime = new FormData(form).get('slot');
+  const error = $('appointment-error');
+  const reject = (message, input) => {
+    error.textContent = message;
+    (input?.disabled ? error : input ?? error).focus();
+  };
+
+  if (!appointmentRegions.has(region.value)) return reject('Select a region.', region);
+  if (!municipalityInRegion(region.value, municipality.value)) {
+    return reject('Select a city or municipality in that region.', municipality);
   }
-  toast('That time was taken. Choose another time or date.');
+  if (!branch || branch.id !== activeRecord.office) {
+    return reject('Select an LTO office in the chosen region and city or municipality.', office);
+  }
+  if (!day || day !== activeRecord.date || !timesForDate(branch.id, day).includes(chosenTime)) {
+    return reject('Choose an available appointment date and time.');
+  }
+
+  const previous = {
+    appointmentRegion: activeRecord.appointmentRegion,
+    appointmentMunicipality: activeRecord.appointmentMunicipality,
+    time: activeRecord.time,
+    stage: activeRecord.stage,
+    bookingConfirmed: activeRecord.bookingConfirmed,
+  };
+  activeRecord.appointmentRegion = region.value;
+  activeRecord.appointmentMunicipality = municipality.value;
+  activeRecord.time = chosenTime;
+  activeRecord.stage = Math.max(previous.stage, 4);
+  activeRecord.bookingConfirmed = true;
+  if (save()) go('payment');
+  else {
+    Object.assign(activeRecord, previous);
+    updateRenewalTaskMonitor();
+    reject('Your appointment could not be saved. Please try again.');
+  }
 }

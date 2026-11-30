@@ -1,77 +1,107 @@
-const SCENARIO = Object.freeze({
-  STANDARD: 0,
-  EDUCATION: 1,
-  MEDICAL: 2,
-  EXAMINATIONS: 3,
-  PAYMENT_RECOVERY: 4,
-  REORIENTATION: 5,
-  VIOLATION: 6,
-  ADVANCE: 7,
-});
-const STORAGE_KEY = 'renewalDeskV1';
-const names=['Standard renewal','CDE required','Medical verification issue','Expired license · examinations','Payment recovery','Demerit points · reorientation','Unsettled violation','Advance renewal'];
-const people=['Juan Dela Cruz','Ana Reyes','Mika Santos','Paolo Ramos','Lina Garcia','Carlo Lim','Lea Flores','Mara Cruz'];
-const stages=['Eligibility','Requirements','Application','Appointment','Payment','Completion'];
+const STORAGE_KEY = 'renewalDeskManualEntry';
+const stages=['Requirements','Documents and exam','Application','Appointment','Payment','Completion'];
 
-function readStore() {
+function readStore(key) {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch {
     return {};
   }
 }
 
-const db = readStore();
-db.records ??= {};
-let scenarioIndex = db.active ?? SCENARIO.STANDARD;
+let storageKey;
+let db;
 let activeRecord;
-let busy = false;
-function seed(index) {
-  const recoveringPayment = index === SCENARIO.PAYMENT_RECOVERY;
+const draftSaveStates = new WeakMap();
+function newRenewal() {
   return {
-    stage: recoveringPayment ? 4 : 0,
-    checked: recoveringPayment,
-    med: index !== SCENARIO.MEDICAL,
+    stage: 0,
+    checked: false,
+    med: false,
     cde: false,
-    extra: false,
-    cleared: false,
     lessons: [false, false],
-    name: people[index],
-    email: 'driver' + (index + 1) + '@example.test',
-    office: recoveringPayment ? 'Quezon City' : '',
-    date: recoveringPayment ? '2026-12-10' : '',
-    time: recoveringPayment ? '10:00 AM' : '',
-    pay: recoveringPayment ? 'Pending' : 'Unpaid',
-    submitted: recoveringPayment,
+    name: '',
+    email: '',
+    expires: '',
+    licenseType: '',
+    appointmentRegion: '',
+    appointmentMunicipality: '',
+    office: '',
+    date: '',
+    time: '',
+    pay: 'Unpaid',
+    submitted: false,
     visit: 0,
     updated: new Date().toISOString(),
   };
 }
-function loadRecord() {
-  activeRecord = db.records[scenarioIndex] ??= seed(scenarioIndex);
+function useRenewalProfile(user) {
+  storageKey = user ? STORAGE_KEY + ':' + user.id : null;
+  db = storageKey ? readStore(storageKey) : {};
+  const existingDraft = db.renewal;
+  activeRecord = db.renewal ??= newRenewal();
+  // A previous unfinished simulation has no confirmed payment to carry forward.
+  if (['Pending', 'Failed'].includes(activeRecord.pay) ||
+      (activeRecord.pay === 'At office' && !activeRecord.paymentTransaction?.slipNumber) ||
+      (activeRecord.pay === 'Paid' && !activeRecord.paymentTransaction?.paidAt)) {
+    Object.assign(activeRecord, { pay: 'Unpaid', submitted: false, stage: Math.min(activeRecord.stage, 4) });
+    delete activeRecord.paymentTransaction;
+  }
+  if (existingDraft) draftSaveStates.set(activeRecord, 'saved');
 }
-loadRecord();
+useRenewalProfile(null);
+
 function persist(record) {
   record.updated = new Date().toISOString();
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
-  catch { /* Keep this session usable when browser storage is disabled. */ }
+  if (!storageKey || record !== activeRecord) return false;
+  updateRenewalTaskMonitor();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(db));
+    draftSaveStates.set(record, 'saved');
+    return true;
+  } catch {
+    draftSaveStates.set(record, 'failed');
+    return false;
+  }
 }
-function save() { persist(activeRecord); }
+function save() { return persist(activeRecord); }
 
-const exp=()=>scenarioIndex === SCENARIO.EXAMINATIONS?'15 March 2023':scenarioIndex === SCENARIO.ADVANCE?'18 August 2027':'18 December 2026';
-const cls=()=>scenarioIndex === SCENARIO.REORIENTATION?'Professional':'Non-professional';
-const ref=()=>'DEMO-RN-260'+(101+scenarioIndex);
+const expiryDate = () => activeRecord.expires;
+const expiryLabel = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+const exp = () => expiryDate() ? expiryLabel.format(new Date(expiryDate() + 'T00:00:00Z')) : 'Not entered';
+const cls = () => activeRecord.licenseType || 'Not selected';
+const ref = () => activeRecord.applicationReference ?? 'Not assigned';
+const manilaDateFormatter = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+const manilaDate = () => manilaDateFormatter.format(new Date());
+
+function needsCdeExam(record = activeRecord) {
+  // Previously submitted applications remain available for payment and receipt retrieval.
+  return !record.cde && !record.submitted && record.pay !== 'Paid';
+}
+
+function needsLicenseEvidence(record = activeRecord) {
+  return !record.licenseEvidence && !record.submitted && record.pay !== 'Paid';
+}
+
 function currentStep() {
-  const missingAppointment = !activeRecord.office || !activeRecord.date || !activeRecord.time || activeRecord.bookingConfirmed === false;
+  if (activeRecord.stage >= 2 && (needsLicenseEvidence() || needsCdeExam())) return 1;
+  if (activeRecord.stage >= 3 && !activeRecord.submitted && activeRecord.pay !== 'Pending' &&
+      activeRecord.pay !== 'Paid' && activeRecord.applicationDraft && !activeRecord.reviewed) return 2;
+  const missingAppointment = !appointmentSelection().office || !activeRecord.date || !activeRecord.time || activeRecord.bookingConfirmed === false;
   if (activeRecord.stage === 4 && (activeRecord.pay === 'Unpaid' || activeRecord.pay === 'Failed') && missingAppointment) return 3;
   return activeRecord.stage;
 }
 
 function next() {
-  return ['eligibility', 'requirements', 'application', 'appointment', 'payment', 'confirmation'][currentStep()] || 'dashboard';
+  const step = currentStep();
+  if (step === 1 && needsLicenseEvidence()) return 'license';
+  if (step === 1 && needsCdeExam()) return 'exam';
+  if (step === 2 && activeRecord.applicationReady && !activeRecord.reviewed) return 'application-review';
+  if (step >= 4 && ['Pending', 'At office', 'Paid'].includes(activeRecord.pay)) return 'tracking';
+  return ['requirements', 'requirements', 'application', 'appointment', 'payment', 'tracking'][step] || 'dashboard';
 }
-
-const reasons=['Your demonstration record is eligible for standard renewal.','Your fictional record requires Comprehensive Driver’s Education (CDE).','Your medical certificate is awaiting clinic verification.','Your license expired more than two years ago. Use the renewal-with-examination procedure, including theoretical and practical examinations.','Your application is submitted. Reconcile the pending transaction before continuing.','Your fictional record has six demerit points. A Driver’s Reorientation Course is required.','An unsettled violation blocks this renewal until clearance is recorded.','Your fictional advance-renewal record requires supporting travel documents.'];
 
 function advance(step, route) {
   activeRecord.stage = Math.max(activeRecord.stage, step);
@@ -79,4 +109,3 @@ function advance(step, route) {
   go(route);
 }
 
-const delay=()=>new Promise(r=>setTimeout(r,450));

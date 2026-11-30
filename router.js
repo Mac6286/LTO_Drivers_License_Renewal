@@ -1,4 +1,5 @@
 let page = '';
+let helpReturnPage = '';
 
 function go(route) {
   if (location.hash !== '#' + route) {
@@ -9,30 +10,20 @@ function go(route) {
   focusMain();
 }
 
-const views = { home, help, login, dashboard, eligibility, requirements, medical, learning, exam, application, appointment, payment, confirmation, tracking };
-const viewSteps = { eligibility: 0, requirements: 1, medical: 1, learning: 1, exam: 1, application: 2, appointment: 3, payment: 4, confirmation: 5 };
+const views = { help, login, register, 'before-start': beforeStart, dashboard, eligibility: requirements, requirements, license: driverLicense, medical, learning, exam, application, 'application-review': applicationReview, appointment, payment, 'online-payment': onlinePayment, confirmation, tracking, 'thank-you': thankYou };
+const viewSteps = { eligibility: 0, requirements: 0, license: 1, medical: 1, learning: 1, exam: 1, application: 2, 'application-review': 2, appointment: 3, payment: 4, 'online-payment': 4, confirmation: 4, 'thank-you': 5 };
 const viewTitles = {
-  home: 'Driver’s license renewal', login: 'Demo account', help: 'Help center', dashboard: 'My renewal',
-  eligibility: 'Eligibility', requirements: 'Requirements', medical: 'Medical certificate', learning: 'Learning',
-  exam: 'Assessment', application: 'Application', appointment: 'Appointment', payment: 'Payment',
-  confirmation: 'Confirmation', tracking: 'Application status',
+  dashboard: 'Renewal tasks',
+  'before-start': 'Before you start',
+  register: 'Create an account',
+  login: 'Sign in', help: 'Help center',
+  eligibility: 'Requirements', requirements: 'Requirements', license: 'License documents', medical: 'Medical certificate', learning: 'Learning',
+  exam: 'CDE exam', application: 'Application', 'application-review': 'Review application', appointment: 'Appointment', payment: 'Payment', 'online-payment': 'Mock online payment',
+  confirmation: 'Application and receipt', tracking: 'Application status', 'thank-you': 'Thank you',
 };
-const filipinoGuidance = {
-  home: 'Simulan ang pag-renew o ipagpatuloy ang iyong aplikasyon.',
-  login: 'Pumili ng halimbawang account upang magpatuloy.',
-  dashboard: 'Tingnan ang iyong rekord at ipagpatuloy ang pag-renew.',
-  eligibility: 'Suriin ang resulta para sa iyong lisensya.',
-  requirements: 'Kumpletuhin ang mga kinakailangan.',
-  medical: 'Pumili ng halimbawang sertipiko at beripikahin ito.',
-  learning: 'Tapusin ang dalawang aralin.',
-  exam: 'Sagutin ang dalawang tanong.',
-  application: 'Suriin at kumpirmahin ang impormasyon.',
-  appointment: 'Pumili ng opisina, petsa, at oras.',
-  payment: 'Suriin ang mga bayarin bago kumpirmahin.',
-  confirmation: 'Dalhin ang iyong mga dokumento sa opisina.',
-  tracking: 'Tingnan ang katayuan ng aplikasyon.',
-  help: 'Piliin ang tanong na nais mong basahin.',
-};
+function returnFromHelp() {
+  go(helpReturnPage || (sessionUser ? renewalLanding() : 'login'));
+}
 
 function progress(step) {
   return `<div class="progress-block">
@@ -44,59 +35,58 @@ function progress(step) {
 }
 
 function breadcrumb(route) {
-  const hasDashboard = route !== 'dashboard' && route !== 'help' && route !== 'login';
+  if (route === 'dashboard') return '';
+  const parent = sessionUser ? '<a class="link" href="#dashboard">Renewal tasks</a>' : '<a class="link" href="#login">Sign in</a>';
   return `<nav class="breadcrumb" aria-label="Breadcrumb">
-    <ol><li><a class="link" href="#home">Home</a></li>
-      ${hasDashboard ? '<li><a class="link" href="#dashboard">My renewal</a></li>' : ''}
+    <ol><li>${parent}</li>
       <li aria-current="page">${viewTitles[route]}</li>
     </ol>
   </nav>`;
 }
 
 function routeForHash() {
-  const requested = location.hash.slice(1) || 'home';
-  if (!Object.hasOwn(views, requested)) return 'home';
-  if (['home', 'help', 'login'].includes(requested)) return requested;
-  if (db.active == null) return 'login';
-  if ((viewSteps[requested] || 0) > activeRecord.stage) return next();
-  if (['learning', 'exam'].includes(requested) && scenarioIndex !== SCENARIO.EDUCATION) return 'requirements';
-  if ((activeRecord.pay === 'Pending' || activeRecord.pay === 'Paid') && Object.hasOwn(viewSteps, requested) && viewSteps[requested] < 4) return next();
-  if (requested === 'payment' && currentStep() < 4) return 'appointment';
+  const requested = location.hash.slice(1);
+  if (!Object.hasOwn(views, requested)) return sessionUser ? renewalLanding() : 'login';
+  if (['help', 'login', 'register'].includes(requested)) return requested;
+  if (!sessionUser) return 'login';
+  if (requested === 'thank-you' && !paymentDocument()) return 'tracking';
+  if ((viewSteps[requested] || 0) > currentStep()) return next();
+  if (activeRecord.submitted || activeRecord.pay === 'Paid') {
+    if (Object.hasOwn(viewSteps, requested) && viewSteps[requested] < 4) return 'tracking';
+  } else if (requested === 'confirmation') return next();
+  if (['payment', 'online-payment'].includes(requested) && (activeRecord.submitted || paymentDocument())) return 'tracking';
+  if (['exam', 'learning', 'medical'].includes(requested) && needsLicenseEvidence()) return 'license';
+  if (requested === 'medical' && needsCdeExam()) return 'exam';
+  if (requested === 'application-review' && !activeRecord.applicationReady) return 'application';
   return requested;
 }
 
 function render() {
   const route = routeForHash();
-  const interior = route !== 'home';
-  const guided = Object.hasOwn(viewSteps, route) || route === 'dashboard' || route === 'tracking';
-  const openingAppointment = route === 'appointment' && page !== route;
+  const entry = ['login', 'register'].includes(route);
+  const guided = (route !== 'exam' && Object.hasOwn(viewSteps, route)) || route === 'tracking';
+  if (route === 'help' && page !== 'help') helpReturnPage = page;
   page = route;
-  if (openingAppointment) resetBookingMonth();
   document.title = viewTitles[route] + ' | Renewal Desk';
-  const guidance = db.fil ? note(filipinoGuidance[route], 'fil') : '';
 
-  app.innerHTML = `${header()}
-    <main tabindex="-1" id="main"${interior ? ' class="interior"' : ''}>
-      ${interior ? breadcrumb(route) : ''}
+  app.innerHTML = `${header(entry)}
+    <main tabindex="-1" id="main" class="${entry ? 'entry-main entry-' + route : 'interior'}">
+      ${entry ? '' : breadcrumb(route)}
       ${guided ? progress(viewSteps[route] ?? currentStep()) : ''}
-      ${guidance && !interior ? `<div class="wrap language-note">${guidance}</div>` : guidance}
       ${views[route]()}
     </main>
-    <footer class="foot">
+    ${entry ? '' : `<footer class="foot">
       <div class="wrap">
         <div><strong>Renewal Desk</strong><p>An unofficial LTO design demo for practice.</p></div>
         <a class="link" href="#help">Help and official LTO links</a>
       </div>
-    </footer>`;
-  if (route === 'appointment') {
-    filterOffice();
-    booking();
-  }
+    </footer>`}`;
 }
 
 function focusMain() {
   window.scrollTo(0, 0);
-  const heading = $('main').querySelector('h1');
+  const heading = $('main')?.querySelector('h1');
+  if (!heading) return;
   heading.setAttribute('tabindex', '-1');
   heading.focus({ preventScroll: true });
 }
@@ -106,19 +96,17 @@ window.addEventListener('hashchange', () => {
   render();
   focusMain();
 });
-window.addEventListener('pagehide', () => { if (page === 'application') capture(); });
-document.addEventListener('input', event => {
-  if (page === 'application' && ['driver', 'email'].includes(event.target.id)) capture();
-});
 document.addEventListener('click', event => {
   if (event.target.closest('.skip')) {
     event.preventDefault();
-    $('main').focus();
+    $('main')?.focus();
   }
   if (event.target.closest('a')?.getAttribute('href') === location.hash) closeMenu(true);
   if (!event.target.closest('.head')) closeMenu();
+  if (!event.target.closest('#renewal-task-monitor')) closeTaskMonitor();
 });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !dialog.open) closeMenu(true);
+  if (event.key !== 'Escape' || dialog.open) return;
+  if (!closeTaskMonitor(true)) closeMenu(true);
 });
-render();
+restoreSession().then(render);
