@@ -67,8 +67,8 @@ function payment() {
       <fieldset class="appointment-choices">
         <legend>Payment method</legend>
         <div class="appointment-slots">
-          ${paymentOption('online', 'Pay Online', 'Try a simulated online payment.')}
-          ${paymentOption('office', 'Pay at LTO Office', 'Get a walk-in payment slip for your appointment.')}
+          ${paymentOption('online', 'Pay Online', 'Choose an online method. No payment is submitted or charged.')}
+          ${paymentOption('office', 'Pay at LTO Office', 'Request a walk-in payment slip.')}
         </div>
       </fieldset>
       <p class="error" id="payment-error" role="alert"></p>
@@ -82,21 +82,21 @@ function payment() {
 
 function onlinePayment() {
   return `<section class="card renewal-panel payment-panel">
-    <h1>Mock Online Payment Gateway</h1>
-    <p class="prototype-payment-banner"><strong>Prototype Mode:</strong> No real money will be charged.</p>
+    <h1>Online payment options</h1>
+    <p class="payment-service-notice"><strong>Payment processing unavailable:</strong> This service is not connected to a payment provider. No payment will be submitted or charged.</p>
     ${paymentOrderSummary(renewalFees())}
-    <form id="mock-payment-form" onsubmit="submitMockPayment(event)">
-      <fieldset class="appointment-choices" id="mock-payment-fields">
-        <legend>Simulated payment method</legend>
+    <form id="online-payment-form" onsubmit="submitOnlinePayment(event)">
+      <fieldset class="appointment-choices" id="online-payment-fields">
+        <legend>Select a payment method</legend>
         <div class="appointment-slots">
           ${Object.entries(gatewayMethods).map(([key, name]) => paymentOption(key, name)).join('')}
         </div>
       </fieldset>
       <p class="error" id="payment-error" role="alert"></p>
-      <p id="mock-payment-progress" role="status"></p>
+      <p id="online-payment-progress" role="status"></p>
       <div class="renewal-actions">
         ${goBtn('Back', 'payment')}
-        <button type="submit" class="btn primary">Simulate Successful Payment</button>
+        <button type="submit" class="btn primary">Record payment selection</button>
       </div>
     </form>
   </section>`;
@@ -131,14 +131,14 @@ function recordPayment(method) {
   const office = method === 'office';
   const transaction = {
     method,
-    reference: 'MOCK-PAY-' + id,
+    reference: 'RD-PAY-' + id,
     rows: renewalFees(),
     createdAt: now,
-    ...(office ? { slipNumber: 'MOCK-SLIP-' + id } : { paidAt: now, receiptNumber: 'MOCK-OR-' + id }),
+    ...(office ? { slipNumber: 'RD-SLIP-' + id } : { paidAt: now, receiptNumber: 'RD-OR-' + id }),
   };
   if (commitPayment({
     pay: office ? 'At office' : 'Paid', paymentTransaction: transaction, submitted: true,
-    stage: 5, applicationReference: activeRecord.applicationReference ?? 'MOCK-RN-' + id,
+    stage: 5, applicationReference: activeRecord.applicationReference ?? 'RD-RN-' + id,
   })) go('tracking');
 }
 
@@ -177,7 +177,7 @@ function changePaymentMethod() {
   }
 }
 
-async function submitMockPayment(event) {
+async function submitOnlinePayment(event) {
   event.preventDefault();
   const form = event.currentTarget;
   const button = form.querySelector('[type="submit"]');
@@ -186,29 +186,29 @@ async function submitMockPayment(event) {
   if (!Object.hasOwn(gatewayMethods, method)) return;
 
   const record = activeRecord;
-  const fields = $('mock-payment-fields');
-  const status = $('mock-payment-progress');
+  const fields = $('online-payment-fields');
+  const status = $('online-payment-progress');
   const error = $('payment-error');
   error.textContent = '';
   fields.disabled = true;
   button.disabled = true;
   button.textContent = 'Processing…';
-  status.textContent = 'Processing your simulated payment.';
+  status.textContent = 'Saving your payment selection.';
   try {
     await new Promise(resolve => setTimeout(resolve, 600));
     if (form.isConnected && activeRecord === record) recordPayment(method);
   } catch {
-    if (form.isConnected) error.textContent = 'The simulation could not finish. Please try again.';
+    if (form.isConnected) error.textContent = 'Your payment selection could not be saved. Please try again.';
   } finally {
     fields.disabled = false;
     button.disabled = false;
-    button.textContent = 'Simulate Successful Payment';
+    button.textContent = 'Record payment selection';
     status.textContent = '';
   }
 }
 
 function paymentMethodDescription(transaction) {
-  if (transaction.method === 'office') return 'Pay through walk-in';
+  if (transaction.method === 'office') return 'Pay at the LTO office';
   const name = gatewayMethods[transaction.method] ?? previousPaymentMethods[transaction.method] ?? 'online payment';
   return 'Paid through simulated ' + name;
 }
@@ -253,15 +253,15 @@ function paymentDocument() {
 }
 
 function paymentDocumentTitle(document) {
-  return document.method === 'office' ? 'Walk-in payment slip' : 'Simulated receipt';
+  return document.method === 'office' ? 'Walk-in payment slip' : 'Online payment record';
 }
 
 function paymentPdfLabel(document) {
-  return document?.method === 'office' ? 'Save application and payment slip' : 'Save application and receipt';
+  return document?.method === 'office' ? 'Save application and payment slip' : 'Save application and payment record';
 }
 
 function paymentStatusBadge(document) {
-  return document.method === 'office' ? badge('Pending Payment', 'warn') : badge('Paid', 'ok');
+  return document.method === 'office' ? badge('Pending Payment', 'warn') : badge('Paid (simulated)', 'ok');
 }
 
 function confirmation() {
@@ -274,7 +274,7 @@ const paymentTimestamp = timestamp => paymentDateLabel.format(new Date(timestamp
 function paymentDocumentRows(transaction) {
   const office = transaction.method === 'office';
   return [
-    [office ? 'Slip number' : 'Receipt number', office ? transaction.slipNumber :
+    [office ? 'Slip number' : 'Payment record number', office ? transaction.slipNumber :
       transaction.receiptNumber ?? transaction.reference.replace('-PAY-', '-OR-')],
     ['Application reference', ref()],
     ['Transaction reference', transaction.reference],
@@ -287,12 +287,12 @@ function paymentDocumentRows(transaction) {
 
 function paymentDocumentDetails(transaction, includeReferences = true) {
   const office = transaction.method === 'office';
-  const referenceLabels = ['Application reference', 'Transaction reference', 'Slip number', 'Receipt number'];
+  const referenceLabels = ['Application reference', 'Transaction reference', 'Slip number', 'Payment record number'];
   const rows = paymentDocumentRows(transaction)
     .filter(([label]) => includeReferences || !referenceLabels.includes(label));
-  return `<p>${office ? 'Prototype payment slip. No payment has been recorded.' : 'Simulated receipt. No real money was charged.'}</p>
+  return `<p>${office ? 'Payment is due at the office. This slip does not record payment.' : 'Local payment record. No payment provider was contacted or charged.'}</p>
     ${rows.map(([label, value]) => info(label, esc(value))).join('')}
-    ${feeTable(transaction.rows, office ? 'Amount due' : 'Amount paid (simulated)')}`;
+    ${feeTable(transaction.rows, office ? 'Amount due' : 'Amount due (not paid)')}`;
 }
 
 function paymentPdfButton(document) {
@@ -316,7 +316,7 @@ function tracking() {
         ${info('Application reference', esc(ref()))}
         ${info('Office appointment', esc(appointmentSummary()))}
         ${info('Transaction reference', esc(document.reference))}
-        ${info(document.method === 'office' ? 'Payment slip number' : 'Receipt number',
+        ${info(document.method === 'office' ? 'Payment slip number' : 'Payment record number',
           esc(document.method === 'office' ? document.slipNumber : document.receiptNumber ?? document.reference.replace('-PAY-', '-OR-')))}
       </section>
       <section class="payment-receipt" aria-labelledby="tracking-receipt-title">
@@ -327,6 +327,15 @@ function tracking() {
         <h2 id="application-details-heading">Details</h2>
         ${confirmationRows().map(([label, value]) => info(label, esc(value))).join('')}
       </section>` : ''}
+      ${activeRecord.visit ? '' : `<section class="application-group" aria-labelledby="application-updates-heading">
+        <h2 id="application-updates-heading">Update your application</h2>
+        <p>You can update these records here before your office visit.</p>
+        <div class="actions">
+          ${btn('Edit personal details', 'startApplicationEdit()')}
+          ${goBtn('Update license documents', 'license')}
+          ${btn('Update medical certificate', 'editMedicalCertificate()')}
+        </div>
+      </section>`}
       <div class="actions">
         ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
@@ -342,8 +351,8 @@ function thankYou() {
   const office = paymentDocument()?.method === 'office';
   return `<section class="card renewal-panel" aria-labelledby="thank-you-title">
     <h1 id="thank-you-title">Thank you</h1>
-    <p>${office ? 'Your practice application and walk-in payment slip are available in your PDF download.' :
-      'Your practice application and simulated receipt are available in your PDF download.'}</p>
+    <p>${office ? 'Your application details and walk-in payment slip are ready to download.' :
+      'Your application details and online payment record are ready to download.'}</p>
     ${info('Application reference', ref())}
     <div class="renewal-actions">${btn('Exit', 'signOut()', true)}</div>
   </section>`;

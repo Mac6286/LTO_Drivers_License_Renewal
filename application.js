@@ -10,42 +10,53 @@ const applicationFields = {
 };
 const birthDateStart = '1900-01-01';
 const applicationDateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
+const applicationFieldHints = {
+  birthDate: 'Enter the date of birth printed on your records.',
+  address: 'Include your street, barangay, city or municipality, and province or Metro Manila.',
+  mobile: 'Use 11 digits starting with 09 or +63 followed by 10 digits.',
+  email: 'Enter a valid email address.',
+  licenseNumber: 'Enter the license number printed on your card.',
+  expires: 'Enter the expiry date printed on your license. Expired licenses can still be renewed.',
+};
 
 function applicationValues() {
-  return activeRecord.applicationDraft ?? Object.fromEntries(
+  return activeRecord.applicationEditDraft ?? activeRecord.applicationDraft ?? Object.fromEntries(
     Object.keys(applicationFields).map(key => [key, ''])
   );
 }
 
 function application() {
   const values = applicationValues();
-  const field = (key, attributes, hint = '') => `
+  const field = (key, attributes, hint = '') => {
+    const issue = hint && applicationFieldIssue(key, values[key]);
+    return `
     <label class="field">${applicationFields[key]}
-      <input id="application-${key}" name="${key}" required ${attributes} value="${esc(values[key])}"${hint ? ` aria-describedby="hint-${key}"` : ''}>
-      ${hint ? `<small id="hint-${key}">${hint}</small>` : ''}
+      <input id="application-${key}" name="${key}" required ${attributes} value="${esc(values[key])}"${hint ? ` aria-describedby="hint-${key}"` : ''}${issue ? ' aria-invalid="true"' : ''}>
+      ${hint ? `<small id="hint-${key}" class="${issue ? 'application-field-warning' : ''}" aria-live="polite">${issue ?? hint}</small>` : ''}
     </label>`;
+  };
   return `<section class="card renewal-panel application-panel">
     <div class="titleline application-heading">
       <h1>Driver’s license renewal application</h1>
       <span class="renewal-saved" id="application-draft-status" role="status">${activeRecord.applicationDraft && draftSaveStates.get(activeRecord) === 'saved' ? 'Draft saved' : ''}</span>
     </div>
-    <p>Enter the details from your current license and review them on the next page.</p>
-    <form oninput="saveApplicationDraft(this); updateMobileNumberHint(this.elements.mobile)" onsubmit="openApplicationReview(event)" autocomplete="off">
+    <p>${activeRecord.submitted ? 'Update your details and review the changes before saving.' : 'Enter the details from your current license and review them on the next page.'}</p>
+    <form oninput="saveApplicationDraft(this); updateApplicationFieldHint(event.target)" onsubmit="openApplicationReview(event)" autocomplete="off">
       <fieldset class="application-group">
         <legend>Your details</legend>
         <div class="application-grid">
           ${field('driver', 'maxlength="100" placeholder="Enter your full name"')}
-          ${field('birthDate', `type="date" min="${birthDateStart}" max="${manilaDate()}"`)}
+          ${field('birthDate', `type="date" min="${birthDateStart}" max="${manilaDate()}"`, applicationFieldHints.birthDate)}
         </div>
-        ${field('address', 'maxlength="180" placeholder="Enter your current address"', 'Include your street, barangay, city or municipality, and province or Metro Manila.')}
+        ${field('address', 'maxlength="180" placeholder="Enter your current address"', applicationFieldHints.address)}
         <div class="application-grid">
-          ${field('mobile', 'type="tel" maxlength="20" placeholder="Enter your mobile number"', 'Use 11 digits starting with 09 or +63 followed by 10 digits.')}
-          ${field('email', 'type="email" maxlength="254" placeholder="Enter your email address"')}
+          ${field('mobile', 'type="tel" maxlength="20" placeholder="Enter your mobile number"', applicationFieldHints.mobile)}
+          ${field('email', 'type="email" maxlength="254" placeholder="Enter your email address"', applicationFieldHints.email)}
         </div>
       </fieldset>
       <fieldset class="application-group">
         <legend>Your current license</legend>
-        ${field('licenseNumber', 'maxlength="40" placeholder="Enter your license number"', 'Enter the number printed on your license.')}
+        ${field('licenseNumber', 'maxlength="40" placeholder="Enter your license number"', applicationFieldHints.licenseNumber)}
         <label class="field">License type
           <select name="licenseType" required>
             <option value="">Select your license type</option>
@@ -53,12 +64,12 @@ function application() {
               `<option value="${type}"${values.licenseType === type ? ' selected' : ''}>${type}</option>`).join('')}
           </select>
         </label>
-        ${field('expires', 'type="date"', 'Use the expiry date printed on your license.')}
+        ${field('expires', 'type="date"', applicationFieldHints.expires)}
       </fieldset>
       <p class="error" id="application-error" role="alert" tabindex="-1"></p>
       <div class="renewal-actions">
-        ${goBtn('Back', 'medical')}
-        <button type="submit" class="btn primary">Review application</button>
+        ${activeRecord.submitted ? btn('Cancel', 'cancelApplicationEdit()') : goBtn('Back', 'medical')}
+        <button type="submit" class="btn primary">${activeRecord.submitted ? 'Review changes' : 'Review application'}</button>
       </div>
     </form>
   </section>`;
@@ -68,23 +79,78 @@ function readApplicationForm(form) {
   return Object.fromEntries(Object.keys(applicationFields).map(key => [key, form.elements[key].value]));
 }
 
-function updateMobileNumberHint(input) {
-  const hint = $('hint-mobile');
+function startApplicationEdit() {
+  if (!activeRecord.submitted || activeRecord.visit) return;
+  const previous = activeRecord.applicationEditDraft;
+  activeRecord.applicationEditDraft = { ...(previous ?? activeRecord.applicationDraft) };
+  if (save()) go('application');
+  else {
+    if (previous) activeRecord.applicationEditDraft = previous;
+    else delete activeRecord.applicationEditDraft;
+    updateRenewalTaskMonitor();
+    $('payment-pdf-error').textContent = 'Your application could not be opened for editing. Please try again.';
+  }
+}
+
+function cancelApplicationEdit() {
+  if (!activeRecord.submitted) return;
+  const previous = {
+    applicationEditDraft: activeRecord.applicationEditDraft,
+    applicationReady: activeRecord.applicationReady,
+    reviewed: activeRecord.reviewed,
+  };
+  delete activeRecord.applicationEditDraft;
+  activeRecord.applicationReady = true;
+  activeRecord.reviewed = true;
+  if (save()) go('tracking');
+  else {
+    Object.assign(activeRecord, previous);
+    updateRenewalTaskMonitor();
+    $('application-error').textContent = 'Your changes could not be cancelled. Please try again.';
+  }
+}
+
+function applicationFieldIssue(key, value) {
+  if (!value) return null;
+  if (key === 'birthDate' && (value < birthDateStart || value > manilaDate())) {
+    return 'Enter a valid date of birth.';
+  }
+  if (key === 'mobile') {
+    const mobile = value.replace(/[\s()-]/g, '');
+    if (/^(?:09\d{10,}|\+639\d{10,})$/.test(mobile)) {
+      return 'This number has extra digits. Use 11 digits starting with 09 or +63 followed by 10 digits.';
+    }
+    if (!/^(?:09\d{9}|\+639\d{9})$/.test(mobile)) {
+      return 'Enter a Philippine mobile number starting with 09 or +63.';
+    }
+  }
+  if (key === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return 'Enter a valid email address.';
+  }
+  if (key === 'licenseNumber' && !/^[A-Z0-9][A-Z0-9 -]{2,39}$/.test(value.toUpperCase())) {
+    return 'Use 3–40 letters, numbers, spaces, or hyphens.';
+  }
+  if (key === 'expires' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return 'Enter a valid expiry date from your license.';
+  }
+  return null;
+}
+
+function updateApplicationFieldHint(input) {
+  const hint = $('hint-' + input.name);
   if (!hint) return;
-  const value = input.value.replace(/[\s()-]/g, '');
-  const digits = value.replace(/\D/g, '').length;
-  const extraDigits = value.startsWith('09') && digits > 11 || value.startsWith('+63') && digits > 12;
-  hint.textContent = extraDigits
-    ? 'This number has extra digits. Use 11 digits starting with 09 or +63 followed by 10 digits.'
-    : 'Use 11 digits starting with 09 or +63 followed by 10 digits.';
-  hint.classList.toggle('mobile-number-warning', extraDigits);
+  const issue = applicationFieldIssue(input.name, input.value.trim());
+  hint.textContent = issue ?? applicationFieldHints[input.name];
+  hint.classList.toggle('application-field-warning', Boolean(issue));
+  if (issue) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
 }
 
 function saveApplicationDraft(form) {
   const draft = readApplicationForm(form);
   const previous = applicationValues();
   if (!Object.keys(applicationFields).some(key => draft[key] !== previous[key])) return;
-  activeRecord.applicationDraft = draft;
+  activeRecord[activeRecord.submitted ? 'applicationEditDraft' : 'applicationDraft'] = draft;
   activeRecord.applicationReady = false;
   activeRecord.reviewed = false;
   $('application-draft-status').textContent = save() ? 'Draft saved' : 'Draft could not be saved';
@@ -95,21 +161,9 @@ function applicationIssue(values) {
   for (const [key, label] of Object.entries(applicationFields)) {
     if (!values[key]) return [key, 'Fill in ' + label.toLowerCase() + '.'];
   }
-  if (values.birthDate < birthDateStart || values.birthDate > manilaDate()) {
-    return ['birthDate', 'Enter a valid date of birth.'];
-  }
-  const mobile = values.mobile.replace(/[\s()-]/g, '');
-  if (/^(?:09\d{10,}|\+639\d{10,})$/.test(mobile)) {
-    return ['mobile', 'This number has extra digits. Use 11 digits starting with 09 or +63 followed by 10 digits.'];
-  }
-  if (!/^(?:09\d{9}|\+639\d{9})$/.test(mobile)) {
-    return ['mobile', 'Enter a Philippine mobile number starting with 09 or +63.'];
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-    return ['email', 'Enter a valid email address.'];
-  }
-  if (!/^[A-Z0-9][A-Z0-9 -]{2,39}$/.test(values.licenseNumber)) {
-    return ['licenseNumber', 'Enter the license number printed on your card.'];
+  for (const key of ['birthDate', 'mobile', 'email', 'licenseNumber', 'expires']) {
+    const issue = applicationFieldIssue(key, values[key]);
+    if (issue) return [key, issue];
   }
   if (!['Non-professional', 'Professional'].includes(values.licenseType)) {
     return ['licenseType', 'Select the license type printed on your card.'];
@@ -127,10 +181,11 @@ function openApplicationReview(event) {
   if (issue) {
     const [key, message] = issue;
     $('application-error').textContent = message;
+    form.elements[key].setAttribute('aria-invalid', 'true');
     form.elements[key].focus();
     return;
   }
-  activeRecord.applicationDraft = draft;
+  activeRecord[activeRecord.submitted ? 'applicationEditDraft' : 'applicationDraft'] = draft;
   activeRecord.applicationReady = true;
   activeRecord.reviewed = false;
   if (save()) go('application-review');
@@ -141,11 +196,11 @@ function openApplicationReview(event) {
 }
 
 function applicationReview() {
-  const details = activeRecord.applicationDraft;
+  const details = activeRecord.applicationEditDraft ?? activeRecord.applicationDraft;
   const medical = activeRecord.medicalCertificate;
   return `<section class="card renewal-panel application-panel">
     <h1>Review your application</h1>
-    <p>Check your details before booking an appointment. Select Edit details if you need to make a correction.</p>
+    <p>${activeRecord.submitted ? 'Review the updated details before saving your changes.' : 'Check your details before booking an appointment. Select Edit details if you need to make a correction.'}</p>
     <section class="application-group" aria-labelledby="review-personal">
       <h2 id="review-personal">Your details</h2>
       ${info(applicationFields.driver, esc(details.driver))}
@@ -173,7 +228,7 @@ function applicationReview() {
       <p class="error" id="application-error" role="alert" tabindex="-1"></p>
       <div class="renewal-actions">
         ${goBtn('Edit details', 'application')}
-        <button type="submit" class="btn primary">Continue to appointment</button>
+        <button type="submit" class="btn primary">${activeRecord.submitted ? 'Save changes' : 'Continue to appointment'}</button>
       </div>
     </form>
   </section>`;
@@ -188,16 +243,33 @@ function showApplicationSaveError() {
 function confirmApplication(event) {
   event.preventDefault();
   if (!event.currentTarget.elements.confirm.checked || !activeRecord.applicationReady) return;
-  const { stage, name, email, expires, licenseType, reviewed } = activeRecord;
-  activeRecord.stage = Math.max(stage, 3);
+  const wasSubmitted = activeRecord.submitted;
+  const previous = {
+    stage: activeRecord.stage,
+    name: activeRecord.name,
+    email: activeRecord.email,
+    expires: activeRecord.expires,
+    licenseType: activeRecord.licenseType,
+    reviewed: activeRecord.reviewed,
+    applicationDraft: activeRecord.applicationDraft,
+    applicationEditDraft: activeRecord.applicationEditDraft,
+  };
+  const previousPaymentRows = activeRecord.paymentTransaction?.rows;
+  if (wasSubmitted) {
+    activeRecord.applicationDraft = activeRecord.applicationEditDraft ?? activeRecord.applicationDraft;
+    delete activeRecord.applicationEditDraft;
+  }
+  activeRecord.stage = Math.max(activeRecord.stage, 3);
   activeRecord.name = activeRecord.applicationDraft.driver;
   activeRecord.email = activeRecord.applicationDraft.email;
   activeRecord.expires = activeRecord.applicationDraft.expires;
   activeRecord.licenseType = activeRecord.applicationDraft.licenseType;
   activeRecord.reviewed = true;
-  if (save()) go('appointment');
+  if (activeRecord.paymentTransaction) activeRecord.paymentTransaction.rows = renewalFees(activeRecord.expires);
+  if (save()) go(wasSubmitted ? 'tracking' : 'appointment');
   else {
-    Object.assign(activeRecord, { stage, name, email, expires, licenseType, reviewed });
+    Object.assign(activeRecord, previous);
+    if (activeRecord.paymentTransaction) activeRecord.paymentTransaction.rows = previousPaymentRows;
     updateRenewalTaskMonitor();
     showApplicationSaveError();
   }

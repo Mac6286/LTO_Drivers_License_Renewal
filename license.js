@@ -20,7 +20,7 @@ function driverLicense() {
   const evidence = activeRecord.licenseEvidence;
   return `<section class="card renewal-panel" aria-labelledby="license-title">
     <h1 id="license-title">Driver’s license documents</h1>
-    <p>Use sample files for this demo. Files are saved in this browser.</p>
+    <p>Upload the required license images or Affidavit of Loss. Files are stored in this browser and are not sent to LTO.</p>
     ${evidence ? `<div role="status">${note(evidence.kind === 'lost'
       ? 'Affidavit of Loss saved and duplicate application recorded.'
       : 'Front and back of the license saved.')}
@@ -42,11 +42,11 @@ function driverLicense() {
         <p><a class="link" href="${replacementGuide}" target="_blank" rel="noopener">View the LTO duplicate license checklist</a> · <a class="link" href="${licensePortal}" target="_blank" rel="noopener">Open the official LTO portal</a></p>
         ${licenseUploadField('affidavit', 'Affidavit of Loss', true)}
         <label class="check"><input type="checkbox" name="duplicateApplied"${evidence?.kind === 'lost' ? ' checked' : ''}>I’ve applied for a duplicate license.</label>
-        <p>The demo records your confirmation. Apply for the duplicate through LTO.</p>
+        <p>Your confirmation is stored in this browser. Apply for the duplicate through LTO.</p>
       </div>
       <p id="license-error" class="error" role="alert" tabindex="-1"></p>
       <div class="renewal-actions">
-        ${goBtn('Back', 'requirements')}
+        ${goBtn(activeRecord.submitted ? 'Cancel' : 'Back', activeRecord.submitted ? 'tracking' : 'requirements')}
         <button type="submit" class="btn primary">Continue to CDE exam</button>
       </div>
     </form>
@@ -79,7 +79,7 @@ async function saveLicenseEvidence(event) {
     error.focus();
     return;
   }
-  if (previous?.kind === kind && files.every(file => !file)) return go('exam');
+  if (previous?.kind === kind && files.every(file => !file)) return go(record.submitted ? 'tracking' : 'exam');
   if (!files.every(file => file?.size && file.size <= licenseFileLimit && types.includes(file.type))) {
     error.textContent = lost ? 'Upload an Affidavit of Loss as a PDF, JPG, or PNG up to 5 MB.' :
       'Upload a JPG or PNG of each side of your license card. Each file must be 5 MB or smaller.';
@@ -99,7 +99,7 @@ async function saveLicenseEvidence(event) {
       updateRenewalTaskMonitor();
       throw new Error('Could not save license details');
     }
-    if (form.isConnected) go('exam');
+    if (form.isConnected) go(record.submitted ? 'tracking' : 'exam');
   } catch {
     if (form.isConnected) {
       error.textContent = 'Your documents could not be saved. Try again in this browser.';
