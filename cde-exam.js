@@ -14,7 +14,7 @@ function exam() {
   }
   return `<section class="card cde-exam" aria-labelledby="cde-title">
     <h1 id="cde-title">Comprehensive Driver's Education (CDE) Exam</h1>
-    <p class="cde-intro">Practice exam for the renewal demo</p>
+    <p class="cde-intro">Three questions · 80% passing score</p>
     ${activeRecord.cdeExamDraft ? cdeQuestionView(activeRecord.cdeExamDraft) : cdeExamResult ? cdeResultView(cdeExamResult) :
       cde ? `<div class="cde-content"><p>The CDE exam is already complete for this record.</p>
         ${goBtn('Continue to medical certificate', 'medical', true)}</div>` : cdeStartView()}

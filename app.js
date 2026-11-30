@@ -1,4 +1,4 @@
-const faq=[['How do I add a medical certificate?','Open Medical certificate in your renewal tasks. Enter the clinic name and issue date, choose a sample PDF, PNG, or JPG, and select Continue.'],['Do I need Comprehensive Driver’s Education?','Yes. Every renewal in this demo requires passing the CDE exam before continuing to the medical certificate.'],['Can I correct my application?','Choose Edit details on the review page. After making a correction, select Review application and check the updated details before continuing.'],['How do I change an appointment?','Before paying, reopen Appointment, select a branch, and choose an available day and time.'],['How does practice payment work?','Choose Pay Online to simulate a payment without a charge, or Pay at LTO Office to get a walk-in payment slip. View your payment record on Application status.'],['Where can I track my application?','Open Renewal tasks in the header, then choose View all renewal tasks. The checklist shows each task and what to do next.']];
+const faq=[['How do I add a medical certificate?','Open Medical certificate in your renewal tasks. Enter the clinic name and issue date, attach the certificate file, and select Continue. The file is stored in this browser.'],['Do I need Comprehensive Driver’s Education?','Complete the CDE exam before continuing to the medical certificate.'],['Can I correct my application?','Choose Edit details on the review page. After making a correction, select Review application and check the updated details before continuing.'],['How do I change an appointment?','Before paying, reopen Appointment, select a branch, and choose an available day and time.'],['How do I pay?','Choose Pay Online to record a payment selection, or Pay at LTO Office to get a payment slip. Online payments are not processed here. View your payment record on Application status.'],['Where can I track my application?','Open Renewal tasks in the header, then choose View all renewal tasks. The checklist shows each task and what to do next.']];
 
 function account() {
   if (!sessionUser) return go('login');
@@ -19,7 +19,7 @@ function account() {
 function header(compact = false) {
   const active = route => page === route ? ' aria-current="page"' : '';
   const hasMonitor = Boolean(sessionUser && !['login', 'register'].includes(page));
-  return `<div class="notice${compact ? ' compact-notice' : ''}"><div class="wrap">${ic('info')}<span>Unofficial demo. No real applications or payments.</span></div></div>
+  return `<div class="notice${compact ? ' compact-notice' : ''}"><div class="wrap">${ic('info')}<span>Independent service — not affiliated with LTO. Applications and payments are not submitted.</span></div></div>
     <header class="site-header${hasMonitor ? ' with-task-monitor' : ''}${compact ? ' compact-header' : ''}"><div class="wrap head">
       <a class="brand" href="#${sessionUser ? renewalLanding() : 'login'}" aria-label="Renewal Desk">
         <img class="lto-logo" src="download.png" width="148" height="148" alt="Land Transportation Office logo">
@@ -75,7 +75,7 @@ function login() {
 }
 
 function passwordHelp() {
-  modal('Forgot password?', `<p>Contact the person who manages this Renewal Desk installation for help recovering your account.</p>
+  modal('Forgot password?', `<p>Contact the Renewal Desk administrator for help recovering your account. Password reset email is not available.</p>
     <div class="actions">
       <a class="btn" href="#register">Create an account</a>
     </div>`);
@@ -95,7 +95,7 @@ function passwordField(registration = false) {
 function register() {
   return `<section class="entry-card sign-in-card" aria-labelledby="register-title">
     <h1 id="register-title">Create an account</h1>
-    <p class="account-intro">Use a test email and a password you don’t use anywhere else.</p>
+    <p class="account-intro">Use an email address you control and a unique password. Registration does not send email.</p>
     <form onsubmit="submitAccountForm(event, 'register')" method="post">
       <div class="field">
         <label for="register-email">Email address</label>
@@ -111,7 +111,7 @@ function register() {
 
 function help() {
   return `<div class="help-back">${btn('Back', 'returnFromHelp()')}</div>
-    ${heading('Renewal help center', 'Find help for each step in the demo and links to official LTO services.')}
+    ${heading('Renewal help center', 'Find guidance for each step and links to official LTO services.')}
     <section class="card"><h2>Frequently asked questions</h2>${questions(faq)}</section>
     <section class="card">
       <h2>Official LTO services</h2>

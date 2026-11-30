@@ -18,7 +18,7 @@ async function downloadRenewalPdf(button) {
       rows: [
         ...paymentDocumentRows(paymentRecord),
         ...paymentRecord.rows.map(([label, amount]) => [label, pesoFormatter.format(amount)]),
-        [office ? 'Amount due' : 'Amount paid (simulated)', pesoFormatter.format(feeTotal(paymentRecord.rows))],
+        [office ? 'Amount due' : 'Amount due (payment not processed)', pesoFormatter.format(feeTotal(paymentRecord.rows))],
       ],
     },
   ];
@@ -37,7 +37,7 @@ async function downloadRenewalPdf(button) {
     link.href = url;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    go('thank-you');
+    toast('Application and payment details saved as PDF.');
   } catch {
     if (error.isConnected) error.textContent = 'The PDF could not be created. Please try again.';
   } finally {
@@ -84,7 +84,7 @@ function renderRenewalPdfPage({ title, rows }, logo, number, count) {
   context.fillText(renewalPdfTitle, 98, 59);
   context.fillStyle = '#4a607d';
   context.font = '12px system-ui';
-  context.fillText('Renewal Desk · Sample document · For demonstration purposes', 99, 80);
+  context.fillText('Renewal Desk · Local copy · Not an LTO document', 99, 80);
 
   context.fillStyle = '#17365d';
   context.font = 'bold 18px system-ui';

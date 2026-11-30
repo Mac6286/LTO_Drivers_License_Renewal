@@ -13,11 +13,11 @@ function beforeStart() {
     ['Review the requirements and upload your license',
       "Have the front and back of your current driver's license ready. If the card is lost, prepare an Affidavit of Loss and apply for a duplicate."],
     ['Pass the CDE exam',
-      'Every renewal in this demo requires passing the Comprehensive Driver’s Education (CDE) exam. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam (new tab)</a>'],
+      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam (new tab)</a>'],
     ['Get a medical certificate from an accredited clinic',
-      'Visit an LTO-accredited clinic. For this demo, enter the clinic name and issue date and attach a sample certificate.'],
+      'Visit an LTO-accredited clinic. Enter the clinic name and issue date, then attach your certificate.'],
     ['Review applicable fees and payment options',
-      'Review the fees and choose Pay Online for a simulated receipt or Pay at LTO Office for a walk-in payment slip.'],
+      'Review the fees and choose an online payment method or request a payment slip for the LTO office. Online payments are not processed here.'],
     ['See which steps need an office visit',
       'For the LTMS web renewal route, book an LTO office, date, and time. Bring your license, proof of payment, and the original documents required for your case. The office handles any required checks and biometric capture.'],
   ];
@@ -61,7 +61,7 @@ function renewalTasks() {
     {
       title: 'Medical certificate',
       status: record.med ? finished : record.medicalDraft ? inProgress : notStarted,
-      hint: record.med ? '' : needsCdeExam(record) ? 'Available after you pass the CDE exam.' : 'Add your clinic details and a sample certificate.',
+      hint: record.med ? '' : needsCdeExam(record) ? 'Available after you pass the CDE exam.' : 'Add your clinic details and certificate.',
       route: 'medical',
       action: record.medicalDraft ? 'Continue medical certificate' : 'Add medical certificate',
     },
@@ -79,7 +79,7 @@ function renewalTasks() {
       action: 'Book an appointment',
     },
     {
-      title: 'Pay fees and keep the receipt',
+      title: 'Pay fees and keep the payment record',
       status: paymentRecord?.method === 'office' ? 'Pending Payment' : paymentRecord ? finished : notStarted,
       route: paymentRecord ? 'tracking' : 'payment',
       action: paymentRecord ? 'View application status' : 'Choose a payment method',
@@ -107,7 +107,8 @@ function renewalTaskBadge(status) {
 }
 
 function monitorTaskRows(tasks) {
-  return tasks.map(task => `<li><span>${task.title}</span>${renewalTaskBadge(task.status)}</li>`).join('');
+  return tasks.map(task => `<li${task.status === 'Completed' ? ' class="task-completed"' : ''}>
+    <span>${task.title}</span>${renewalTaskBadge(task.status)}</li>`).join('');
 }
 
 function renewalTaskMonitor() {
@@ -169,13 +170,16 @@ function dashboard() {
     </ul>
     <ol class="renewal-list task-list">
       ${tasks.map((task, index) => {
-        return `<li${task === current ? ' class="task-current" aria-current="step"' : ''}>
+        const classes = [
+          task === current ? 'task-current' : '',
+          task.status === finished ? 'task-completed' : '',
+        ].filter(Boolean).join(' ');
+        return `<li${classes ? ` class="${classes}"` : ''}${task === current ? ' aria-current="step"' : ''}>
           <span class="row-number" aria-hidden="true">${index + 1}</span>
           <div class="task-description"><strong>${task.title}</strong>${task.hint ? `<small>${task.hint}</small>` : ''}
             ${index === 0 && activeRecord.checked && !paid && !activeRecord.submitted ? '<a class="link" href="#requirements">View requirements</a>' : ''}
             ${task.route === 'exam' && !needsLicenseEvidence() && !paid && !activeRecord.submitted && task !== current
               ? '<a class="link" href="#exam">' + task.action + '</a>' : ''}
-            ${task === payment && paid ? '<a class="link" href="#tracking">View application status</a>' : ''}
           </div>
           ${renewalTaskBadge(task.status)}
         </li>`;
