@@ -694,6 +694,12 @@ input[type="file"]:disabled::file-selector-button {
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+.payment-method-note {
+  margin-top: .5rem;
+  color: var(--body);
+  font-size: .9375rem;
+  font-weight: 550;
+}
 .badge {
   display: inline-block;
   max-width: 100%;

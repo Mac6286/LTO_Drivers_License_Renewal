@@ -340,7 +340,7 @@ function tracking() {
         ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
       </div>
-      ${office ? '<p>You can choose another method until payment is made at the office.</p>' : ''}
+      ${office ? '<p class="payment-method-note">You can choose another method until payment is made at the office.</p>' : ''}
       <p class="error" id="payment-pdf-error" role="alert"></p>`
       : `<p>Continue your renewal to select a payment method.</p>
          <div class="actions">${goBtn('Continue renewal', next(), true)}</div>`}

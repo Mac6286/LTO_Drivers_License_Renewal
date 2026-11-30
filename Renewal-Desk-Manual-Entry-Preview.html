@@ -703,6 +703,12 @@ input[type="file"]:disabled::file-selector-button {
   font-weight: 550;
   overflow-wrap: anywhere;
 }
+.payment-method-note {
+  margin-top: .5rem;
+  color: var(--body);
+  font-size: .9375rem;
+  font-weight: 550;
+}
 .badge {
   display: inline-block;
   max-width: 100%;
@@ -4107,7 +4113,7 @@ function tracking() {
         ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
       </div>
-      ${office ? '<p>You can choose another method until payment is made at the office.</p>' : ''}
+      ${office ? '<p class="payment-method-note">You can choose another method until payment is made at the office.</p>' : ''}
       <p class="error" id="payment-pdf-error" role="alert"></p>`
       : `<p>Continue your renewal to select a payment method.</p>
          <div class="actions">${goBtn('Continue renewal', next(), true)}</div>`}
