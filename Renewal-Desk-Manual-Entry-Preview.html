@@ -4057,8 +4057,8 @@ function renewalTaskMonitor() {
   const completed = renewalTaskProgress(tasks);
   return `<details class="renewal-task-monitor" id="renewal-task-monitor">
     <summary onclick="closeMenu()">
-      <span>Renewal tasks</span>
-      <span class="monitor-count" aria-live="polite"><span id="monitor-count">${completed} of ${tasks.length}</span><span class="visually-hidden"> required tasks complete</span></span>
+      <span>Renewal tasks completed</span>
+      <span class="monitor-count" aria-live="polite"><span id="monitor-count">${completed} of ${tasks.length}</span></span>
     </summary>
     <div class="task-monitor-panel">
       <ul id="monitor-task-rows" role="list">${monitorTaskRows(tasks)}</ul>
