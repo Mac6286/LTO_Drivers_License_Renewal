@@ -20,7 +20,7 @@ function medical() {
         ${info('Certificate file', esc(medicalCertificate.fileName))}
         <p><button type="button" class="btn" onclick="downloadMedicalCertificate()">Download saved file</button></p>` : ''}
       <p class="error" id="medical-error" role="alert"></p>
-      <div class="renewal-actions">${activeRecord.visit ? '' : btn('Update certificate details or file', 'editMedicalCertificate()')}${back}${btn('Continue', 'continueFromMedical()', true)}</div>` : `
+      <div class="renewal-actions medical-complete-actions"><span class="medical-edit-action">${activeRecord.visit ? '' : btn('Update certificate details or file', 'editMedicalCertificate()')}</span><span class="medical-navigation-actions">${back}${btn('Continue', 'continueFromMedical()', true)}</span></div>` : `
       <p>${editing ? 'Update the clinic details or attach a replacement certificate.' : 'Get a medical certificate from an LTO-accredited clinic. Enter its details and attach the certificate file.'}</p>
       <form class="medical-form" oninput="saveMedicalDraft(event)" onsubmit="submitMedicalCertificate(event)">
         <label class="field">Clinic name

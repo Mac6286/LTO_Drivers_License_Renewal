@@ -21,7 +21,7 @@ const viewTitles = {
   exam: 'CDE exam', application: 'Application', 'application-review': 'Review application', appointment: 'Appointment', payment: 'Payment', 'online-payment': 'Online payment',
   confirmation: 'Application status', tracking: 'Application status', 'thank-you': 'Thank you',
 };
-const editableApplicationRoutes = ['application', 'application-review', 'license', 'medical'];
+const editableRoutes = ['application', 'application-review', 'license', 'medical', 'exam', 'appointment'];
 function returnFromHelp() {
   go(helpReturnPage || (sessionUser ? renewalLanding() : 'login'));
 }
@@ -52,10 +52,10 @@ function routeForHash() {
   if (!sessionUser) return 'login';
   if (requested === 'thank-you' && !paymentDocument()) return 'tracking';
   if ((viewSteps[requested] || 0) > currentStep()) return next();
-  if (activeRecord.visit && editableApplicationRoutes.includes(requested)) return 'tracking';
+  if (activeRecord.visit && editableRoutes.includes(requested)) return 'tracking';
   if (activeRecord.submitted || activeRecord.pay === 'Paid') {
     if (Object.hasOwn(viewSteps, requested) && viewSteps[requested] < 4 &&
-        !editableApplicationRoutes.includes(requested)) return 'tracking';
+        !editableRoutes.includes(requested)) return 'tracking';
   } else if (requested === 'confirmation') return next();
   if (['payment', 'online-payment'].includes(requested) && (activeRecord.submitted || paymentDocument())) return 'tracking';
   if (['exam', 'learning', 'medical'].includes(requested) && needsLicenseEvidence()) return 'license';
@@ -81,7 +81,7 @@ function render() {
     ${entry ? '' : `<footer class="foot">
       <div class="wrap">
         <div><strong>Renewal Desk</strong><p>Independent renewal guidance. Not an LTO service.</p></div>
-        <a class="link" href="#help">Help and official LTO links</a>
+        ${route === 'help' ? '' : '<a class="link" href="#help">Help and official LTO links</a>'}
       </div>
     </footer>`}`;
 }

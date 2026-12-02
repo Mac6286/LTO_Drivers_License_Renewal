@@ -17,7 +17,9 @@ function exam() {
     <p class="cde-intro">Three questions · 80% passing score</p>
     ${activeRecord.cdeExamDraft ? cdeQuestionView(activeRecord.cdeExamDraft) : cdeExamResult ? cdeResultView(cdeExamResult) :
       cde ? `<div class="cde-content"><p>The CDE exam is already complete for this record.</p>
-        ${goBtn('Continue to medical certificate', 'medical', true)}</div>` : cdeStartView()}
+        <div class="renewal-actions">
+          ${goBtn('Continue to medical certificate', 'medical', true)}
+        </div></div>` : cdeStartView()}
   </section>`;
 }
 
@@ -65,7 +67,7 @@ function cdeResultView({ answers }) {
       <h2 id="cde-result" tabindex="-1">${examScore} of ${cdeExamQuestions.length} correct (${Math.round(examScore * 100 / cdeExamQuestions.length)}%)</h2>
       <p>${passed ? 'You reached the passing score.' : 'You need at least ' + cdePassingScore + ' correct answers to pass.'}</p>
     </div>
-    <details class="cde-review">
+    ${passed ? `<details class="cde-review">
       <summary>Review answers and explanations</summary>
       <ol>
         ${cdeExamQuestions.map(({ prompt, choices, answer, explanation }, index) => `<li>
@@ -76,11 +78,12 @@ function cdeResultView({ answers }) {
           <p>${esc(explanation)}</p>
         </li>`).join('')}
       </ol>
-    </details>
+    </details>` : ''}
     ${passed ? '' : cdeReviewer()}
     <div class="renewal-actions">
       ${goBtn('Back to renewal tasks', 'dashboard')}
-      ${passed ? goBtn('Continue to medical certificate', 'medical', true) : btn('Try again', 'confirmCdeStart()', true)}
+      ${passed ? goBtn('Continue to medical certificate', 'medical', true) : ''}
+      ${passed ? '' : btn('Retake exam', 'confirmCdeStart()', true)}
     </div>
   </div>`;
 }
@@ -168,6 +171,7 @@ function cdeReviewer() {
 }
 
 function startCdeExam() {
+  activeRecord.cde = false;
   activeRecord.cdeExamDraft = { index: 0, answers: [] };
   save();
   showCdeQuestion();

@@ -11,7 +11,7 @@ const applicationFields = {
 const birthDateStart = '1900-01-01';
 const applicationDateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
 const applicationFieldHints = {
-  birthDate: 'Enter the date of birth printed on your records.',
+  birthDate: 'Enter the date of birth printed on your records. You must be at least 16 years old.',
   address: 'Include your street, barangay, city or municipality, and province or Metro Manila.',
   mobile: 'Use 11 digits starting with 09 or +63 followed by 10 digits.',
   email: 'Enter a valid email address.',
@@ -23,6 +23,13 @@ function applicationValues() {
   return activeRecord.applicationEditDraft ?? activeRecord.applicationDraft ?? Object.fromEntries(
     Object.keys(applicationFields).map(key => [key, ''])
   );
+}
+
+function latestEligibleBirthDate() {
+  const [year, month, day] = manilaDate().split('-').map(Number);
+  const birthYear = year - 16;
+  const lastDay = new Date(Date.UTC(birthYear, month, 0)).getUTCDate();
+  return new Date(Date.UTC(birthYear, month - 1, Math.min(day, lastDay))).toISOString().slice(0, 10);
 }
 
 function application() {
@@ -46,7 +53,7 @@ function application() {
         <legend>Your details</legend>
         <div class="application-grid">
           ${field('driver', 'maxlength="100" placeholder="Enter your full name"')}
-          ${field('birthDate', `type="date" min="${birthDateStart}" max="${manilaDate()}"`, applicationFieldHints.birthDate)}
+          ${field('birthDate', `type="date" min="${birthDateStart}" max="${latestEligibleBirthDate()}"`, applicationFieldHints.birthDate)}
         </div>
         ${field('address', 'maxlength="180" placeholder="Enter your current address"', applicationFieldHints.address)}
         <div class="application-grid">
@@ -112,8 +119,9 @@ function cancelApplicationEdit() {
 
 function applicationFieldIssue(key, value) {
   if (!value) return null;
-  if (key === 'birthDate' && (value < birthDateStart || value > manilaDate())) {
-    return 'Enter a valid date of birth.';
+  if (key === 'birthDate') {
+    if (value < birthDateStart || value > manilaDate()) return 'Enter a valid date of birth.';
+    if (value > latestEligibleBirthDate()) return 'You must be at least 16 years old.';
   }
   if (key === 'mobile') {
     const mobile = value.replace(/[\s()-]/g, '');
@@ -222,8 +230,8 @@ function applicationReview() {
     </section>
     <form onsubmit="confirmApplication(event)">
       <label class="check">
+        <span>I checked my details and they are correct.</span>
         <input type="checkbox" required name="confirm">
-        I checked my details and they are correct.
       </label>
       <p class="error" id="application-error" role="alert" tabindex="-1"></p>
       <div class="renewal-actions">

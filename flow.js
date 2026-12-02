@@ -157,7 +157,7 @@ function continuePayment(event) {
 
 function changePaymentMethod() {
   const document = paymentDocument();
-  if (activeRecord.pay !== 'At office' || document?.method !== 'office') return;
+  if (!document || document.method !== 'office' || activeRecord.pay === 'Paid' || activeRecord.visit) return;
 
   const previous = {
     pay: activeRecord.pay,
@@ -337,7 +337,7 @@ function tracking() {
         </div>
       </section>`}
       <div class="actions">
-        ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
+        ${office && activeRecord.pay !== 'Paid' && !activeRecord.visit ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
       </div>
       ${office ? '<p class="payment-method-note">You can choose another method until payment is made at the office.</p>' : ''}

@@ -181,6 +181,33 @@ p + p { margin-top: .75rem; }
 .task-monitor-panel li + li { border-top: 1px solid var(--line); }
 .task-monitor-panel .badge { flex: 0 0 auto; font-size: .875rem; }
 .task-monitor-panel .btn { width: 100%; }
+.task-monitor-link {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .35rem .6rem;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+.task-monitor-link:is(:hover, :focus-visible) { color: var(--blue); }
+.task-monitor-action { display: grid; flex: 0 0 auto; }
+.task-monitor-status, .task-monitor-action-label { grid-area: 1 / 1; }
+.task-monitor-action-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  padding: .2rem .55rem;
+  border-radius: .375rem;
+  background: #eaf1fb;
+  color: #244c7e;
+  font-size: .875rem;
+  font-weight: 680;
+  white-space: nowrap;
+}
+.task-monitor-link:is(:hover, :focus-visible) .task-monitor-status { visibility: hidden; }
+.task-monitor-link:is(:hover, :focus-visible) .task-monitor-action-label { visibility: visible; }
 .nav, .btn {
   display: inline-flex;
   align-items: center;
@@ -441,7 +468,7 @@ p + p { margin-top: .75rem; }
 .renewal-saved { color: #175934; font-weight: 650; }
 .task-list > li {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0,1fr) auto;
+  grid-template-columns: 1.5rem minmax(0,1fr);
   align-items: start;
   gap: .3rem .625rem;
   min-height: 3.25rem;
@@ -456,7 +483,12 @@ p + p { margin-top: .75rem; }
 }
 .task-completed { background: #f7f8fa; color: #64748b; }
 .task-completed .row-number,
-.task-completed .task-description { opacity: .7; }
+.task-completed .task-title-row > strong,
+.task-completed .task-description > small { opacity: .7; }
+.task-title-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.task-title-row > strong { min-width: 0; }
+.task-title-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .75rem; }
+.task-title-actions .link { flex: 0 0 auto; }
 .task-description small { display: block; margin-top: .2rem; }
 .task-description .link { font-size: .9375rem; }
 .renewal-actions {
@@ -466,6 +498,9 @@ p + p { margin-top: .75rem; }
   gap: .75rem;
   margin-top: 1.5rem;
 }
+.medical-complete-actions { justify-content: flex-end; }
+.medical-edit-action { margin-right: auto; }
+.medical-navigation-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .75rem; }
 .guide-actions { justify-content: flex-end; }
 .post-payment p { margin-top: .25rem; }
 
@@ -532,7 +567,6 @@ p + p { margin-top: .75rem; }
 
 @media (max-width: 35rem) {
   .task-list > li { grid-template-columns: 1.25rem minmax(0,1fr); }
-  .task-list .badge { grid-column: 2; justify-self: start; }
 }
 
 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
@@ -683,7 +717,9 @@ input[type="file"]:disabled::file-selector-button {
 @media (max-width: 42rem) {
   .application-grid { grid-template-columns: 1fr; }
 }
-.check { display: flex; align-items: center; gap: .75rem; min-height: 3rem; margin: .625rem 0; cursor: pointer; }
+.check { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3rem; margin: .625rem 0; cursor: pointer; }
+.duplicate-license-check { justify-content: flex-start; }
+.check > span { flex: 1; text-align: right; }
 [aria-invalid="true"] { border-color: #962819 !important; }
 .error { color: #962819; font-size: 1rem; font-weight: 650; }
 .error:empty { display: none; }
@@ -1831,7 +1867,9 @@ function exam() {
     <p class="cde-intro">Three questions · 80% passing score</p>
     ${activeRecord.cdeExamDraft ? cdeQuestionView(activeRecord.cdeExamDraft) : cdeExamResult ? cdeResultView(cdeExamResult) :
       cde ? `<div class="cde-content"><p>The CDE exam is already complete for this record.</p>
-        ${goBtn('Continue to medical certificate', 'medical', true)}</div>` : cdeStartView()}
+        <div class="renewal-actions">
+          ${goBtn('Continue to medical certificate', 'medical', true)}
+        </div></div>` : cdeStartView()}
   </section>`;
 }
 
@@ -1879,7 +1917,7 @@ function cdeResultView({ answers }) {
       <h2 id="cde-result" tabindex="-1">${examScore} of ${cdeExamQuestions.length} correct (${Math.round(examScore * 100 / cdeExamQuestions.length)}%)</h2>
       <p>${passed ? 'You reached the passing score.' : 'You need at least ' + cdePassingScore + ' correct answers to pass.'}</p>
     </div>
-    <details class="cde-review">
+    ${passed ? `<details class="cde-review">
       <summary>Review answers and explanations</summary>
       <ol>
         ${cdeExamQuestions.map(({ prompt, choices, answer, explanation }, index) => `<li>
@@ -1890,11 +1928,12 @@ function cdeResultView({ answers }) {
           <p>${esc(explanation)}</p>
         </li>`).join('')}
       </ol>
-    </details>
+    </details>` : ''}
     ${passed ? '' : cdeReviewer()}
     <div class="renewal-actions">
       ${goBtn('Back to renewal tasks', 'dashboard')}
-      ${passed ? goBtn('Continue to medical certificate', 'medical', true) : btn('Try again', 'confirmCdeStart()', true)}
+      ${passed ? goBtn('Continue to medical certificate', 'medical', true) : ''}
+      ${passed ? '' : btn('Retake exam', 'confirmCdeStart()', true)}
     </div>
   </div>`;
 }
@@ -1982,6 +2021,7 @@ function cdeReviewer() {
 }
 
 function startCdeExam() {
+  activeRecord.cde = false;
   activeRecord.cdeExamDraft = { index: 0, answers: [] };
   save();
   showCdeQuestion();
@@ -2054,7 +2094,7 @@ function medical() {
         ${info('Certificate file', esc(medicalCertificate.fileName))}
         <p><button type="button" class="btn" onclick="downloadMedicalCertificate()">Download saved file</button></p>` : ''}
       <p class="error" id="medical-error" role="alert"></p>
-      <div class="renewal-actions">${activeRecord.visit ? '' : btn('Update certificate details or file', 'editMedicalCertificate()')}${back}${btn('Continue', 'continueFromMedical()', true)}</div>` : `
+      <div class="renewal-actions medical-complete-actions"><span class="medical-edit-action">${activeRecord.visit ? '' : btn('Update certificate details or file', 'editMedicalCertificate()')}</span><span class="medical-navigation-actions">${back}${btn('Continue', 'continueFromMedical()', true)}</span></div>` : `
       <p>${editing ? 'Update the clinic details or attach a replacement certificate.' : 'Get a medical certificate from an LTO-accredited clinic. Enter its details and attach the certificate file.'}</p>
       <form class="medical-form" oninput="saveMedicalDraft(event)" onsubmit="submitMedicalCertificate(event)">
         <label class="field">Clinic name
@@ -2278,7 +2318,7 @@ function driverLicense() {
         <p>To apply for a duplicate license, prepare the original Affidavit of Loss, a completed application form, and a valid ID with photo and signature. Bring the original ID and a photocopy.</p>
         <p><a class="link" href="${replacementGuide}" target="_blank" rel="noopener">View the LTO duplicate license checklist</a> · <a class="link" href="${licensePortal}" target="_blank" rel="noopener">Open the official LTO portal</a></p>
         ${licenseUploadField('affidavit', 'Affidavit of Loss', true)}
-        <label class="check"><input type="checkbox" name="duplicateApplied"${evidence?.kind === 'lost' ? ' checked' : ''}>I’ve applied for a duplicate license.</label>
+        <label class="check duplicate-license-check"><input type="checkbox" name="duplicateApplied"${evidence?.kind === 'lost' ? ' checked' : ''}>I’ve applied for a duplicate license.</label>
         <p>Your confirmation is stored in this browser. Apply for the duplicate through LTO.</p>
       </div>
       <p id="license-error" class="error" role="alert" tabindex="-1"></p>
@@ -2375,6 +2415,13 @@ function applicationValues() {
   );
 }
 
+function latestEligibleBirthDate() {
+  const [year, month, day] = manilaDate().split('-').map(Number);
+  const birthYear = year - 16;
+  const lastDay = new Date(Date.UTC(birthYear, month, 0)).getUTCDate();
+  return new Date(Date.UTC(birthYear, month - 1, Math.min(day, lastDay))).toISOString().slice(0, 10);
+}
+
 function application() {
   const values = applicationValues();
   const field = (key, attributes, hint = '') => {
@@ -2396,7 +2443,7 @@ function application() {
         <legend>Your details</legend>
         <div class="application-grid">
           ${field('driver', 'maxlength="100" placeholder="Enter your full name"')}
-          ${field('birthDate', `type="date" min="${birthDateStart}" max="${manilaDate()}"`, applicationFieldHints.birthDate)}
+          ${field('birthDate', `type="date" min="${birthDateStart}" max="${latestEligibleBirthDate()}"`, applicationFieldHints.birthDate)}
         </div>
         ${field('address', 'maxlength="180" placeholder="Enter your current address"', applicationFieldHints.address)}
         <div class="application-grid">
@@ -2462,8 +2509,9 @@ function cancelApplicationEdit() {
 
 function applicationFieldIssue(key, value) {
   if (!value) return null;
-  if (key === 'birthDate' && (value < birthDateStart || value > manilaDate())) {
-    return 'Enter a valid date of birth.';
+  if (key === 'birthDate') {
+    if (value < birthDateStart || value > manilaDate()) return 'Enter a valid date of birth.';
+    if (value > latestEligibleBirthDate()) return 'You must be at least 16 years old.';
   }
   if (key === 'mobile') {
     const mobile = value.replace(/[\s()-]/g, '');
@@ -2572,8 +2620,8 @@ function applicationReview() {
     </section>
     <form onsubmit="confirmApplication(event)">
       <label class="check">
+        <span>I checked my details and they are correct.</span>
         <input type="checkbox" required name="confirm">
-        I checked my details and they are correct.
       </label>
       <p class="error" id="application-error" role="alert" tabindex="-1"></p>
       <div class="renewal-actions">
@@ -3634,7 +3682,7 @@ function changeAppointmentMunicipality(municipality) {
 function appointment() {
   const { region, municipality, office } = appointmentSelection();
   const choices = officeChoices(region, municipality, office);
-  const back = activeRecord.applicationReady ? 'application-review' : 'application';
+  const back = activeRecord.submitted ? 'tracking' : activeRecord.applicationReady ? 'application-review' : 'application';
   return `<section class="card renewal-panel appointment-panel">
     <h1>Choose an LTO office and appointment</h1>
     <p>Choose a region, then a city or municipality and an LTO office. Pick an appointment date and time after selecting an office.</p>
@@ -3782,7 +3830,7 @@ function confirmBooking(event) {
   activeRecord.time = chosenTime;
   activeRecord.stage = Math.max(previous.stage, 4);
   activeRecord.bookingConfirmed = true;
-  if (save()) go('payment');
+  if (save()) go(activeRecord.submitted ? 'tracking' : 'payment');
   else {
     Object.assign(activeRecord, previous);
     updateRenewalTaskMonitor();
@@ -3950,7 +3998,7 @@ function continuePayment(event) {
 
 function changePaymentMethod() {
   const document = paymentDocument();
-  if (activeRecord.pay !== 'At office' || document?.method !== 'office') return;
+  if (!document || document.method !== 'office' || activeRecord.pay === 'Paid' || activeRecord.visit) return;
 
   const previous = {
     pay: activeRecord.pay,
@@ -4130,7 +4178,7 @@ function tracking() {
         </div>
       </section>`}
       <div class="actions">
-        ${office ? btn('Change payment method', 'changePaymentMethod()') : ''}
+        ${office && activeRecord.pay !== 'Paid' && !activeRecord.visit ? btn('Change payment method', 'changePaymentMethod()') : ''}
         ${paymentPdfButton(document)}
       </div>
       ${office ? '<p class="payment-method-note">You can choose another method until payment is made at the office.</p>' : ''}
@@ -4329,7 +4377,7 @@ function beforeStart() {
     ['Review the requirements and upload your license',
       "Have the front and back of your current driver's license ready. If the card is lost, prepare an Affidavit of Loss and apply for a duplicate."],
     ['Pass the CDE exam',
-      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam</a>'],
+      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing.'],
     ['Get a medical certificate from an accredited clinic',
       'Visit an LTO-accredited clinic. Enter the clinic name and issue date, then attach your certificate.'],
     ['Review applicable fees and payment options',
@@ -4366,12 +4414,14 @@ function renewalTasks() {
       title: 'Requirements and license documents',
       status: !needsLicenseEvidence(record) ? finished : record.checked ? inProgress : notStarted,
       route: record.checked ? 'license' : 'requirements',
+      editRoute: 'license',
       action: record.checked ? 'Continue to license documents' : 'View requirements',
     },
     {
       title: 'CDE online validation exam',
       status: record.cde ? finished : !needsCdeExam(record) ? 'Not recorded' : cdeStarted ? inProgress : notStarted,
       route: 'exam',
+      editRoute: 'exam',
       action: record.cdeExamDraft ? 'Continue CDE exam' : record.cdeExamResult || record.cde ? 'Review CDE result' : 'Start CDE exam',
     },
     {
@@ -4379,12 +4429,14 @@ function renewalTasks() {
       status: record.med ? finished : record.medicalDraft ? inProgress : notStarted,
       hint: record.med ? '' : needsCdeExam(record) ? 'Available after you pass the CDE exam.' : 'Add your clinic details and certificate.',
       route: 'medical',
+      editRoute: 'medical',
       action: record.medicalDraft ? 'Continue medical certificate' : 'Add medical certificate',
     },
     {
       title: 'Renewal application',
       status: step >= 3 || record.submitted ? finished : step === 2 ? inProgress : notStarted,
       route: record.applicationReady && !record.reviewed ? 'application-review' : 'application',
+      editRoute: 'application',
       action: record.applicationReady && !record.reviewed ? 'Review application' : step === 2 ? 'Continue application' : 'Start application',
     },
     {
@@ -4392,12 +4444,14 @@ function renewalTasks() {
       status: appointmentBooked ? finished : record.office ? inProgress : notStarted,
       hint: appointmentBooked ? visitDetails() : '',
       route: 'appointment',
+      editRoute: 'appointment',
       action: 'Book an appointment',
     },
     {
       title: 'Pay fees and keep the payment record',
       status: paymentRecord?.method === 'office' ? 'Pending Payment' : paymentRecord ? finished : notStarted,
       route: paymentRecord ? 'tracking' : 'payment',
+      editRoute: 'tracking',
       action: paymentRecord ? 'View application status' : 'Choose a payment method',
     },
   ];
@@ -4423,8 +4477,21 @@ function renewalTaskBadge(status) {
 }
 
 function monitorTaskRows(tasks) {
-  return tasks.map(task => `<li${task.status === 'Completed' ? ' class="task-completed"' : ''}>
-    <span>${task.title}</span>${renewalTaskBadge(task.status)}</li>`).join('');
+  return tasks.map(task => {
+    const completed = task.status === 'Completed';
+    const canEdit = completed && !activeRecord.visit;
+    const route = canEdit ? task.editRoute : completed ? 'tracking' : task.route;
+    const action = canEdit ? 'Edit' : completed ? 'View' : 'Open';
+    return `<li${completed ? ' class="task-completed"' : ''}>
+      <a class="task-monitor-link" href="#${route}" aria-label="${action} ${task.title} (${task.status})">
+        <span>${task.title}</span>
+        <span class="task-monitor-action">
+          <span class="task-monitor-status">${renewalTaskBadge(task.status)}</span>
+          <span class="task-monitor-action-label" aria-hidden="true">${action}</span>
+        </span>
+      </a>
+    </li>`;
+  }).join('');
 }
 
 function renewalTaskMonitor() {
@@ -4492,12 +4559,12 @@ function dashboard() {
         ].filter(Boolean).join(' ');
         return `<li${classes ? ` class="${classes}"` : ''}${task === current ? ' aria-current="step"' : ''}>
           <span class="row-number" aria-hidden="true">${index + 1}</span>
-          <div class="task-description"><strong>${task.title}</strong>${task.hint ? `<small>${task.hint}</small>` : ''}
-            ${index === 0 && activeRecord.checked && !paid && !activeRecord.submitted ? '<a class="link" href="#requirements">View requirements</a>' : ''}
-            ${task.route === 'exam' && !needsLicenseEvidence() && !paid && !activeRecord.submitted && task !== current
-              ? '<a class="link" href="#exam">' + task.action + '</a>' : ''}
+          <div class="task-description"><div class="task-title-row"><strong>${task.title}</strong>
+            <span class="task-title-actions">${task.status === 'Completed' && !activeRecord.visit
+              ? `<a class="link" href="#${task.editRoute}" aria-label="Edit ${task.title}">Edit</a>` : ''}
+              ${renewalTaskBadge(task.status)}</span>
+          </div>${task.hint ? `<small>${task.hint}</small>` : ''}
           </div>
-          ${renewalTaskBadge(task.status)}
         </li>`;
       }).join('')}
     </ol>
@@ -4505,7 +4572,6 @@ function dashboard() {
       ${visit === 0 ? `<p>${visitDetails()}</p><p>Bring your license, proof of payment, and the original documents listed for your case.</p>
         <ul>${requirementChecklist().map(([title]) => `<li>${title}</li>`).join('')}</ul>` : ''}
     </div></div>` : ''}
-    ${!paid && activeRecord.submitted ? '<p><a class="link" href="#tracking">Track application</a></p>' : ''}
     <div class="renewal-actions">
       ${goBtn('Back', 'before-start')}
       ${action}
@@ -4537,7 +4603,7 @@ const viewTitles = {
   exam: 'CDE exam', application: 'Application', 'application-review': 'Review application', appointment: 'Appointment', payment: 'Payment', 'online-payment': 'Online payment',
   confirmation: 'Application status', tracking: 'Application status', 'thank-you': 'Thank you',
 };
-const editableApplicationRoutes = ['application', 'application-review', 'license', 'medical'];
+const editableRoutes = ['application', 'application-review', 'license', 'medical', 'exam', 'appointment'];
 function returnFromHelp() {
   go(helpReturnPage || (sessionUser ? renewalLanding() : 'login'));
 }
@@ -4568,10 +4634,10 @@ function routeForHash() {
   if (!sessionUser) return 'login';
   if (requested === 'thank-you' && !paymentDocument()) return 'tracking';
   if ((viewSteps[requested] || 0) > currentStep()) return next();
-  if (activeRecord.visit && editableApplicationRoutes.includes(requested)) return 'tracking';
+  if (activeRecord.visit && editableRoutes.includes(requested)) return 'tracking';
   if (activeRecord.submitted || activeRecord.pay === 'Paid') {
     if (Object.hasOwn(viewSteps, requested) && viewSteps[requested] < 4 &&
-        !editableApplicationRoutes.includes(requested)) return 'tracking';
+        !editableRoutes.includes(requested)) return 'tracking';
   } else if (requested === 'confirmation') return next();
   if (['payment', 'online-payment'].includes(requested) && (activeRecord.submitted || paymentDocument())) return 'tracking';
   if (['exam', 'learning', 'medical'].includes(requested) && needsLicenseEvidence()) return 'license';
@@ -4597,7 +4663,7 @@ function render() {
     ${entry ? '' : `<footer class="foot">
       <div class="wrap">
         <div><strong>Renewal Desk</strong><p>Independent renewal guidance. Not an LTO service.</p></div>
-        <a class="link" href="#help">Help and official LTO links</a>
+        ${route === 'help' ? '' : '<a class="link" href="#help">Help and official LTO links</a>'}
       </div>
     </footer>`}`;
 }

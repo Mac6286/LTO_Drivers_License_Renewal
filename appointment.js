@@ -175,7 +175,7 @@ function changeAppointmentMunicipality(municipality) {
 function appointment() {
   const { region, municipality, office } = appointmentSelection();
   const choices = officeChoices(region, municipality, office);
-  const back = activeRecord.applicationReady ? 'application-review' : 'application';
+  const back = activeRecord.submitted ? 'tracking' : activeRecord.applicationReady ? 'application-review' : 'application';
   return `<section class="card renewal-panel appointment-panel">
     <h1>Choose an LTO office and appointment</h1>
     <p>Choose a region, then a city or municipality and an LTO office. Pick an appointment date and time after selecting an office.</p>
@@ -323,7 +323,7 @@ function confirmBooking(event) {
   activeRecord.time = chosenTime;
   activeRecord.stage = Math.max(previous.stage, 4);
   activeRecord.bookingConfirmed = true;
-  if (save()) go('payment');
+  if (save()) go(activeRecord.submitted ? 'tracking' : 'payment');
   else {
     Object.assign(activeRecord, previous);
     updateRenewalTaskMonitor();

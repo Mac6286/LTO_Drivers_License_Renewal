@@ -41,7 +41,7 @@ function driverLicense() {
         <p>To apply for a duplicate license, prepare the original Affidavit of Loss, a completed application form, and a valid ID with photo and signature. Bring the original ID and a photocopy.</p>
         <p><a class="link" href="${replacementGuide}" target="_blank" rel="noopener">View the LTO duplicate license checklist</a> · <a class="link" href="${licensePortal}" target="_blank" rel="noopener">Open the official LTO portal</a></p>
         ${licenseUploadField('affidavit', 'Affidavit of Loss', true)}
-        <label class="check"><input type="checkbox" name="duplicateApplied"${evidence?.kind === 'lost' ? ' checked' : ''}>I’ve applied for a duplicate license.</label>
+        <label class="check duplicate-license-check"><input type="checkbox" name="duplicateApplied"${evidence?.kind === 'lost' ? ' checked' : ''}>I’ve applied for a duplicate license.</label>
         <p>Your confirmation is stored in this browser. Apply for the duplicate through LTO.</p>
       </div>
       <p id="license-error" class="error" role="alert" tabindex="-1"></p>

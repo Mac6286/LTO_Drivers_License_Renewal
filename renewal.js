@@ -13,7 +13,7 @@ function beforeStart() {
     ['Review the requirements and upload your license',
       "Have the front and back of your current driver's license ready. If the card is lost, prepare an Affidavit of Loss and apply for a duplicate."],
     ['Pass the CDE exam',
-      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing. <a class="link" href="https://portal.lto.gov.ph/ords/f?p=PUBLIC_PORTAL:ONLINE_VALIDATION_EXAM" target="_blank" rel="noopener">Open the official CDE exam</a>'],
+      'Complete the Comprehensive Driver’s Education (CDE) exam before continuing.'],
     ['Get a medical certificate from an accredited clinic',
       'Visit an LTO-accredited clinic. Enter the clinic name and issue date, then attach your certificate.'],
     ['Review applicable fees and payment options',
@@ -50,12 +50,14 @@ function renewalTasks() {
       title: 'Requirements and license documents',
       status: !needsLicenseEvidence(record) ? finished : record.checked ? inProgress : notStarted,
       route: record.checked ? 'license' : 'requirements',
+      editRoute: 'license',
       action: record.checked ? 'Continue to license documents' : 'View requirements',
     },
     {
       title: 'CDE online validation exam',
       status: record.cde ? finished : !needsCdeExam(record) ? 'Not recorded' : cdeStarted ? inProgress : notStarted,
       route: 'exam',
+      editRoute: 'exam',
       action: record.cdeExamDraft ? 'Continue CDE exam' : record.cdeExamResult || record.cde ? 'Review CDE result' : 'Start CDE exam',
     },
     {
@@ -63,12 +65,14 @@ function renewalTasks() {
       status: record.med ? finished : record.medicalDraft ? inProgress : notStarted,
       hint: record.med ? '' : needsCdeExam(record) ? 'Available after you pass the CDE exam.' : 'Add your clinic details and certificate.',
       route: 'medical',
+      editRoute: 'medical',
       action: record.medicalDraft ? 'Continue medical certificate' : 'Add medical certificate',
     },
     {
       title: 'Renewal application',
       status: step >= 3 || record.submitted ? finished : step === 2 ? inProgress : notStarted,
       route: record.applicationReady && !record.reviewed ? 'application-review' : 'application',
+      editRoute: 'application',
       action: record.applicationReady && !record.reviewed ? 'Review application' : step === 2 ? 'Continue application' : 'Start application',
     },
     {
@@ -76,12 +80,14 @@ function renewalTasks() {
       status: appointmentBooked ? finished : record.office ? inProgress : notStarted,
       hint: appointmentBooked ? visitDetails() : '',
       route: 'appointment',
+      editRoute: 'appointment',
       action: 'Book an appointment',
     },
     {
       title: 'Pay fees and keep the payment record',
       status: paymentRecord?.method === 'office' ? 'Pending Payment' : paymentRecord ? finished : notStarted,
       route: paymentRecord ? 'tracking' : 'payment',
+      editRoute: 'tracking',
       action: paymentRecord ? 'View application status' : 'Choose a payment method',
     },
   ];
@@ -107,8 +113,21 @@ function renewalTaskBadge(status) {
 }
 
 function monitorTaskRows(tasks) {
-  return tasks.map(task => `<li${task.status === 'Completed' ? ' class="task-completed"' : ''}>
-    <span>${task.title}</span>${renewalTaskBadge(task.status)}</li>`).join('');
+  return tasks.map(task => {
+    const completed = task.status === 'Completed';
+    const canEdit = completed && !activeRecord.visit;
+    const route = canEdit ? task.editRoute : completed ? 'tracking' : task.route;
+    const action = canEdit ? 'Edit' : completed ? 'View' : 'Open';
+    return `<li${completed ? ' class="task-completed"' : ''}>
+      <a class="task-monitor-link" href="#${route}" aria-label="${action} ${task.title} (${task.status})">
+        <span>${task.title}</span>
+        <span class="task-monitor-action">
+          <span class="task-monitor-status">${renewalTaskBadge(task.status)}</span>
+          <span class="task-monitor-action-label" aria-hidden="true">${action}</span>
+        </span>
+      </a>
+    </li>`;
+  }).join('');
 }
 
 function renewalTaskMonitor() {
@@ -176,12 +195,12 @@ function dashboard() {
         ].filter(Boolean).join(' ');
         return `<li${classes ? ` class="${classes}"` : ''}${task === current ? ' aria-current="step"' : ''}>
           <span class="row-number" aria-hidden="true">${index + 1}</span>
-          <div class="task-description"><strong>${task.title}</strong>${task.hint ? `<small>${task.hint}</small>` : ''}
-            ${index === 0 && activeRecord.checked && !paid && !activeRecord.submitted ? '<a class="link" href="#requirements">View requirements</a>' : ''}
-            ${task.route === 'exam' && !needsLicenseEvidence() && !paid && !activeRecord.submitted && task !== current
-              ? '<a class="link" href="#exam">' + task.action + '</a>' : ''}
+          <div class="task-description"><div class="task-title-row"><strong>${task.title}</strong>
+            <span class="task-title-actions">${task.status === 'Completed' && !activeRecord.visit
+              ? `<a class="link" href="#${task.editRoute}" aria-label="Edit ${task.title}">Edit</a>` : ''}
+              ${renewalTaskBadge(task.status)}</span>
+          </div>${task.hint ? `<small>${task.hint}</small>` : ''}
           </div>
-          ${renewalTaskBadge(task.status)}
         </li>`;
       }).join('')}
     </ol>
@@ -189,7 +208,6 @@ function dashboard() {
       ${visit === 0 ? `<p>${visitDetails()}</p><p>Bring your license, proof of payment, and the original documents listed for your case.</p>
         <ul>${requirementChecklist().map(([title]) => `<li>${title}</li>`).join('')}</ul>` : ''}
     </div></div>` : ''}
-    ${!paid && activeRecord.submitted ? '<p><a class="link" href="#tracking">Track application</a></p>' : ''}
     <div class="renewal-actions">
       ${goBtn('Back', 'before-start')}
       ${action}

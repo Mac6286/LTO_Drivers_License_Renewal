@@ -14,7 +14,7 @@ Forms start blank for new renewals. The site saves your entries in this browser 
 
 A new renewal opens **Before you start**. Continue to **Your renewal tasks** to check requirements and work through the renewal steps. Returning drivers resume from the task list, with progress and any draft restored from the same browser.
 
-While signed in, open **Renewal tasks** in the header to check the status of each task without leaving your current page. **View all renewal tasks** opens the full checklist.
+While signed in, open **Renewal tasks** in the header to check the status of each task without leaving your current page. **View all renewal tasks** opens the full checklist, where completed tasks can be edited before an office visit.
 
 Start with **View requirements**, then choose **Continue to license documents**. Attach JPG or PNG files for both sides of the current card. If the card was lost, choose **My license is lost**, attach the Affidavit of Loss, and confirm that you applied for a duplicate. The [LTO Citizen’s Charter, section 5.2](https://www.lto.gov.ph/wp-content/uploads/2024/05/LTO_CC_05-30-2024.pdf) lists the documents for that application. Files and confirmation are stored in this browser. Apply for the duplicate through LTO.
 
@@ -22,7 +22,7 @@ After saving the license documents, continue to the **CDE exam**. It has three q
 
 From a passing result, choose **Continue to medical certificate**. Enter the clinic name and date of issue, then attach a PDF, PNG, or JPG up to 5 MB. **Continue** saves the file in this browser; it is not sent to a clinic or to LTO.
 
-After completing the requirements, fill in the **Driver's license renewal application**. Enter your name, birth date, address, mobile number, email, license number, license type, and the expiry date printed on your current license. Use 09 followed by nine digits or +63 followed by ten digits for your mobile number; invalid formats are flagged as you type. The expiry date may be in the past or future; expired licenses can still be renewed. **Review application** shows what you entered. **Edit details** returns to the form so you can correct and review your entries before booking.
+After completing the requirements, fill in the **Driver's license renewal application**. Enter your name, birth date (you must be at least 16), address, mobile number, email, license number, license type, and the expiry date printed on your current license. Use 09 followed by nine digits or +63 followed by ten digits for your mobile number; invalid formats are flagged as you type. The expiry date may be in the past or future; expired licenses can still be renewed. **Review application** shows what you entered. **Edit details** returns to the form so you can correct and review your entries before booking.
 
 On **Choose an LTO office and appointment**, choose a region, then a city or municipality in that region, then an LTO office that serves that location. Changing the region clears the city or municipality, office, date, and time. Changing the city or municipality clears the office, date, and time. Select a branch, check its listed address, then choose a date from the calendar and an available time in Philippine time. Some weekdays are marked fully booked in the local availability model. **Back** returns to application review and **Continue to payment** confirms the appointment and updates the task list.
 
@@ -36,7 +36,7 @@ On **Pay your fees**, review the order summary and choose a payment path. **Pay 
 
 Application status combines the completion state, references, payment record, and application details on one page, in that order.
 
-Before an office visit, Application status lets you update your saved personal details, license documents, and medical certificate. These changes update the local record only; they are not sent to LTO.
+Before an office visit, you can edit completed tasks from the renewal checklist. Application status also lets you update saved personal details, license documents, and the medical certificate. Changes update the local record only; they are not sent to LTO.
 
 ### Why these fields
 
