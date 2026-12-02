@@ -32,7 +32,7 @@ The branch list starts with the [2024 LTO Citizen’s Charter office directory](
 
 On **Pay your fees**, review the order summary and choose a payment path. **Pay Online** lets you select GCash, Maya, or Credit/Debit Card and save a local payment record. No payment provider is contacted, no financial credentials are collected, and no charge is made.
 
-**Pay at LTO Office** opens Application status directly. It shows **Pending Payment** and a walk-in payment slip with the amount due. You can change to another method until payment is made at the office. Both paths let you view and save the application and payment details as a PDF.
+**Pay at LTO Office** opens Application status directly. It shows **Pending Payment** and a walk-in payment slip with the amount due. You can change to another method until payment is made at the office. Both paths let you view and save the application and payment details as a PDF. After the PDF is saved, a thank-you page shows the application, transaction, and payment references with a link back to Application status.
 
 Application status combines the completion state, references, payment record, and application details on one page, in that order.
 

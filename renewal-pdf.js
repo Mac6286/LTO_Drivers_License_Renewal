@@ -38,6 +38,7 @@ async function downloadRenewalPdf(button) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast('Application and payment details saved as PDF.');
+    go('thank-you');
   } catch {
     if (error.isConnected) error.textContent = 'The PDF could not be created. Please try again.';
   } finally {
@@ -93,12 +94,13 @@ function renderRenewalPdfPage({ title, rows }, logo, number, count) {
   for (const [label, value] of rows) {
     context.fillStyle = '#17365d';
     context.font = 'bold 11px system-ui';
-    context.fillText(label, 40, y);
+    const labelLines = pdfTextLines(context, label, 165);
+    labelLines.forEach((line, index) => context.fillText(line, 40, y + index * 16));
     context.fillStyle = '#263b55';
     context.font = '12px system-ui';
     const lines = pdfTextLines(context, value, 336);
     lines.forEach((line, index) => context.fillText(line, 219, y + index * 16));
-    y += (lines.length - 1) * 16 + 13;
+    y += (Math.max(labelLines.length, lines.length) - 1) * 16 + 13;
     context.fillStyle = '#dce5f0';
     context.fillRect(40, y, renewalPdfWidth - 80, 1);
     y += 16;

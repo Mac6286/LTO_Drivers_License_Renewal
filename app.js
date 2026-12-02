@@ -95,12 +95,16 @@ function register() {
   return `<section class="entry-card sign-in-card" aria-labelledby="register-title">
     <h1 id="register-title">Create an account</h1>
     <p class="account-intro">Use an email address you control and a unique password. Registration does not send email.</p>
-    <form onsubmit="submitAccountForm(event, 'register')" method="post">
+    <form onsubmit="submitAccountForm(event, 'register')" oninput="validatePasswordConfirmation(this)" method="post">
       <div class="field">
         <label for="register-email">Email address</label>
         <input id="register-email" name="email" type="email" placeholder="Enter your email address" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
       </div>
       ${passwordField(true)}
+      <div class="field">
+        <label for="confirm-password">Confirm password</label>
+        <input id="confirm-password" name="confirmPassword" type="password" placeholder="Re-enter your password" autocomplete="new-password" maxlength="256" minlength="12" required>
+      </div>
       <p class="error" role="alert" tabindex="-1"></p>
       <button class="btn primary sign-in-button" type="submit">Create account</button>
     </form>

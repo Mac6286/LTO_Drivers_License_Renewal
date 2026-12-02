@@ -81,6 +81,13 @@ function clearSignInFieldError(input) {
   }
 }
 
+function validatePasswordConfirmation(form) {
+  const { password, confirmPassword } = form.elements;
+  const mismatch = confirmPassword.value && password.value !== confirmPassword.value;
+  confirmPassword.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
+  return !mismatch;
+}
+
 async function submitAccountForm(event, action) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -93,7 +100,12 @@ async function submitAccountForm(event, action) {
   error.textContent = '';
   const signIn = action === 'login';
   if (signIn && !validateSignIn(form)) return;
+  if (action === 'register' && !validatePasswordConfirmation(form)) {
+    form.elements.confirmPassword.reportValidity();
+    return;
+  }
   const credentials = Object.fromEntries(new FormData(form));
+  delete credentials.confirmPassword;
   if (signIn) credentials.remember = form.elements.remember.checked;
   button.disabled = true;
   button.textContent = action === 'register' ? 'Creating account…' : 'Signing in…';
@@ -117,6 +129,10 @@ async function submitAccountForm(event, action) {
   } finally {
     form.elements.password.value = '';
     togglePassword(form.querySelector('.password-toggle'), false);
+    if (form.elements.confirmPassword) {
+      form.elements.confirmPassword.value = '';
+      form.elements.confirmPassword.setCustomValidity('');
+    }
     button.disabled = false;
     button.textContent = initialLabel;
   }

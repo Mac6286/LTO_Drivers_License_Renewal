@@ -1283,6 +1283,13 @@ function clearSignInFieldError(input) {
   }
 }
 
+function validatePasswordConfirmation(form) {
+  const { password, confirmPassword } = form.elements;
+  const mismatch = confirmPassword.value && password.value !== confirmPassword.value;
+  confirmPassword.setCustomValidity(mismatch ? 'Passwords do not match.' : '');
+  return !mismatch;
+}
+
 async function submitAccountForm(event, action) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -1295,7 +1302,12 @@ async function submitAccountForm(event, action) {
   error.textContent = '';
   const signIn = action === 'login';
   if (signIn && !validateSignIn(form)) return;
+  if (action === 'register' && !validatePasswordConfirmation(form)) {
+    form.elements.confirmPassword.reportValidity();
+    return;
+  }
   const credentials = Object.fromEntries(new FormData(form));
+  delete credentials.confirmPassword;
   if (signIn) credentials.remember = form.elements.remember.checked;
   button.disabled = true;
   button.textContent = action === 'register' ? 'Creating account…' : 'Signing in…';
@@ -1319,6 +1331,10 @@ async function submitAccountForm(event, action) {
   } finally {
     form.elements.password.value = '';
     togglePassword(form.querySelector('.password-toggle'), false);
+    if (form.elements.confirmPassword) {
+      form.elements.confirmPassword.value = '';
+      form.elements.confirmPassword.setCustomValidity('');
+    }
     button.disabled = false;
     button.textContent = initialLabel;
   }
@@ -1450,12 +1466,16 @@ function register() {
   return `<section class="entry-card sign-in-card" aria-labelledby="register-title">
     <h1 id="register-title">Create an account</h1>
     <p class="account-intro">Use an email address you control and a unique password. Registration does not send email.</p>
-    <form onsubmit="submitAccountForm(event, 'register')" method="post">
+    <form onsubmit="submitAccountForm(event, 'register')" oninput="validatePasswordConfirmation(this)" method="post">
       <div class="field">
         <label for="register-email">Email address</label>
         <input id="register-email" name="email" type="email" placeholder="Enter your email address" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required>
       </div>
       ${passwordField(true)}
+      <div class="field">
+        <label for="confirm-password">Confirm password</label>
+        <input id="confirm-password" name="confirmPassword" type="password" placeholder="Re-enter your password" autocomplete="new-password" maxlength="256" minlength="12" required>
+      </div>
       <p class="error" role="alert" tabindex="-1"></p>
       <button class="btn primary sign-in-button" type="submit">Create account</button>
     </form>
@@ -4121,13 +4141,19 @@ function tracking() {
 }
 
 function thankYou() {
-  const office = paymentDocument()?.method === 'office';
+  const document = paymentDocument();
+  const office = document.method === 'office';
+  const paymentNumber = office ? document.slipNumber :
+    document.receiptNumber ?? document.reference.replace('-PAY-', '-OR-');
   return `<section class="card renewal-panel" aria-labelledby="thank-you-title">
     <h1 id="thank-you-title">Thank you</h1>
     <p>${office ? 'Your application details and walk-in payment slip are ready to download.' :
       'Your application details and online payment record are ready to download.'}</p>
     ${info('Application reference', ref())}
-    <div class="renewal-actions">${btn('Exit', 'signOut()', true)}</div>
+    ${info('Office appointment', esc(appointmentSummary()))}
+    ${info('Transaction reference', esc(document.reference))}
+    ${info(office ? 'Payment slip number' : 'Payment record number', esc(paymentNumber))}
+    <div class="renewal-actions">${goBtn('View application status', 'tracking', true)}</div>
   </section>`;
 }
 
@@ -4172,6 +4198,7 @@ async function downloadRenewalPdf(button) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast('Application and payment details saved as PDF.');
+    go('thank-you');
   } catch {
     if (error.isConnected) error.textContent = 'The PDF could not be created. Please try again.';
   } finally {
@@ -4227,12 +4254,13 @@ function renderRenewalPdfPage({ title, rows }, logo, number, count) {
   for (const [label, value] of rows) {
     context.fillStyle = '#17365d';
     context.font = 'bold 11px system-ui';
-    context.fillText(label, 40, y);
+    const labelLines = pdfTextLines(context, label, 165);
+    labelLines.forEach((line, index) => context.fillText(line, 40, y + index * 16));
     context.fillStyle = '#263b55';
     context.font = '12px system-ui';
     const lines = pdfTextLines(context, value, 336);
     lines.forEach((line, index) => context.fillText(line, 219, y + index * 16));
-    y += (lines.length - 1) * 16 + 13;
+    y += (Math.max(labelLines.length, lines.length) - 1) * 16 + 13;
     context.fillStyle = '#dce5f0';
     context.fillRect(40, y, renewalPdfWidth - 80, 1);
     y += 16;

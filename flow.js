@@ -348,12 +348,18 @@ function tracking() {
 }
 
 function thankYou() {
-  const office = paymentDocument()?.method === 'office';
+  const document = paymentDocument();
+  const office = document.method === 'office';
+  const paymentNumber = office ? document.slipNumber :
+    document.receiptNumber ?? document.reference.replace('-PAY-', '-OR-');
   return `<section class="card renewal-panel" aria-labelledby="thank-you-title">
     <h1 id="thank-you-title">Thank you</h1>
     <p>${office ? 'Your application details and walk-in payment slip are ready to download.' :
       'Your application details and online payment record are ready to download.'}</p>
     ${info('Application reference', ref())}
-    <div class="renewal-actions">${btn('Exit', 'signOut()', true)}</div>
+    ${info('Office appointment', esc(appointmentSummary()))}
+    ${info('Transaction reference', esc(document.reference))}
+    ${info(office ? 'Payment slip number' : 'Payment record number', esc(paymentNumber))}
+    <div class="renewal-actions">${goBtn('View application status', 'tracking', true)}</div>
   </section>`;
 }
